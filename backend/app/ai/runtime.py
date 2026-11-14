@@ -1,0 +1,99 @@
+"""Fixed adapter boundary. There are deliberately NO production adapters yet."""
+from datetime import datetime,timezone
+import hashlib
+from pathlib import Path
+import platform
+import time
+from types import MappingProxyType
+from typing import Protocol
+
+from backend.app.schemas.models import ModelMetadata,RegistrationApproval,RawPrediction,InferenceProvenance
+from backend.app.schemas.pipeline import InputManifest,Budgets
+from backend.app.pipeline.files import PipelineError,canonical,inside,digest
+from backend.app.geospatial.validation import inspect_raster,BenchmarkRegistry
+from .preprocessing import prepare_inputs,read_prepared
+from .registry import inspect_artifacts,availability
+from .results import validate_prediction
+
+
+class ModelAdapter(Protocol):
+    """Implement in reviewed application source, never load code named by a card."""
+    def load(self, metadata: ModelMetadata, directory: Path) -> None: ...
+    def infer(self, request, inputs) -> RawPrediction: ...
+    def close(self) -> None: ...
+
+
+# Future additions require reviewed source and artifact/load/evaluation evidence.
+# Test doubles live exclusively in tests; metadata cannot add entries here.
+ADAPTERS = MappingProxyType({})
+
+
+def adapter_catalog(approval):
+    """Candidate code is enabled only by trusted recorded runtime verification."""
+    if not approval.adapter_runtime_verified:return ADAPTERS
+    from .smolvlm import SmolVLMAdapter
+    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter})
+
+
+def check_request(request,card,digest_value):
+    if (request.model_id,request.model_version,request.expected_model_digest)!=(card.model_id,card.version,digest_value):
+        raise PipelineError('MODEL_VERSION_MISMATCH','Explicit model identity/digest does not match the registered contract.')
+    if request.task not in card.tasks:raise PipelineError('UNSUPPORTED_TASK','Model does not declare this task.')
+    if request.preprocessing_version!=card.preprocessing_version:raise PipelineError('PREPROCESSING_VERSION','Requested preprocessing version differs from the model contract.')
+
+
+def invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest, directory):
+    """Internal reviewed-code seam; not deserializable or exposed by job requests."""
+    started=datetime.now(timezone.utc)
+    try:
+        adapter.load(card,directory)
+        raw=adapter.infer(request,arrays)
+    finally:
+        adapter.close()
+    provenance=InferenceProvenance(model_id=card.model_id,model_version=card.version,model_digest=model_digest,
+        model_artifact_hashes={f.path:f.sha256 for f in card.files},preprocessing_version=card.preprocessing_version,
+        preprocessing=prepared,input_hashes={p['image_id']:p['sha256'] for p in prepared},
+        started_at=started,completed_at=datetime.now(timezone.utc),adapter_id=card.adapter_id,
+        execution_environment={'python':platform.python_version(),'device':card.runtime.device})
+    return validate_prediction(raw,request,card,approval,prepared,provenance)
+
+
+def execute_inference(job,payload):
+    request=job.inference
+    bundle=payload.get('model_bundle')
+    if bundle is None:raise PipelineError('MODEL_UNAVAILABLE','No registered model contract was pinned when this job was submitted.')
+    card=ModelMetadata.model_validate(bundle['metadata']);approval=RegistrationApproval.model_validate(bundle['approval'])
+    model_digest=hashlib.sha256(canonical(card)).hexdigest()
+    check_request(request,card,model_digest)
+    if bundle['digest']!=model_digest:raise PipelineError('MODEL_INTEGRITY','Model bundle digest mismatch.')
+    root=Path(payload['coordination']['root'])
+    token=hashlib.sha256(('model:'+card.model_id+'@'+card.version).encode()).hexdigest()
+    directory=inside(root,root/'models'/token)
+    if Path(bundle['directory'])!=directory:raise PipelineError('UNSAFE_PATH','Model directory is not the registered managed location.')
+    budgets=Budgets.model_validate(payload['budgets'])
+    deadline=payload['coordination']['deadline']
+    inspect_artifacts(card,directory,deadline=deadline)
+    if card.runtime.requires_hard_isolation:raise PipelineError('ISOLATION_REQUIRED','Model requires unavailable hard OS isolation.')
+    if card.runtime.memory_bytes>budgets.memory_bytes:raise PipelineError('MODEL_RESOURCE_LIMIT','Model minimum memory exceeds this worker budget.')
+    manifests=[InputManifest.model_validate(m) for m in payload['inference_inputs']]
+    if [m.image_id for m in manifests]!=job.image_ids:raise PipelineError('INPUT_INTEGRITY','Inference input references changed.')
+    registry=BenchmarkRegistry(payload.get('benchmarks',{}))
+    for manifest,path in zip(manifests,payload['paths'],strict=True):
+        expected=inside(root,root/manifest.relative_path)
+        if Path(path)!=expected or digest(expected,budgets.max_input_bytes,deadline)!=(manifest.sha256,manifest.file_bytes):
+            raise PipelineError('INPUT_INTEGRITY','Inference input hash/path mismatch.')
+        observed=inspect_raster(path,limits=budgets.raster,registry=registry)
+        if not observed.valid or observed.metadata!=manifest.file_metadata:
+            raise PipelineError('INPUT_INTEGRITY','Observed raster metadata differs from the verified input manifest.')
+    prepared=prepare_inputs(card,manifests)
+    catalog=adapter_catalog(approval)
+    reasons=availability(card,approval,catalog=catalog)
+    if reasons:raise PipelineError('MODEL_UNAVAILABLE',' '.join(reasons))
+    arrays=[read_prepared(path,recipe,limits=budgets.raster,registry=registry) for path,recipe in zip(payload['paths'],prepared,strict=True)]
+    prediction=invoke_adapter(catalog[card.adapter_id](),request,card,approval,arrays,prepared,model_digest,directory)
+    inspect_artifacts(card,directory,deadline=deadline)
+    for manifest,path in zip(manifests,payload['paths'],strict=True):
+        if digest(Path(path),budgets.max_input_bytes,deadline)!=(manifest.sha256,manifest.file_bytes):raise PipelineError('INPUT_INTEGRITY','Input changed during inference.')
+    return {'artifacts':[],'prediction':prediction.model_dump(mode='json'),
+            'report':{'operation':'infer','model_digest':model_digest,'preprocessing_version':card.preprocessing_version,
+                      'structure_validated':True,'semantic_accuracy_verified':False}}
