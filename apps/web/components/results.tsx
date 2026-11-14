@@ -1,0 +1,6 @@
+'use client';
+import {useSession,download} from './session';
+import {ScientificSummary} from './scientific-summary';
+import {JsonDetails} from './ui';
+import type {Result} from '../lib/types';
+export function AnalysisResult({trace}:{trace:Result}){const s=useSession();return <><div className="actions"><button className="secondary" onClick={()=>s.action(async()=>download(await s.api('/analyses/'+trace.analysis_id+'/report'),'satquery-analysis.json'))}>Export JSON</button></div>{trace.steps.map((step,i)=><section key={i} className="result-step"><span className="badge">Step {i+1}: {step.job.lifecycle}</span>{step.result?.error&&<p className="error">{step.result.error.code}: {step.result.error.message}</p>}{step.result?.prediction?<><h3>Model prediction · scientific accuracy not certified</h3><JsonDetails value={step.result.prediction} label="Prediction, evidence and confidence method"/></>:step.result?.success&&<><h3>Deterministic operation result</h3><ScientificSummary value={step.result.validation}/></>}{step.result?.outputs.map((_,j)=><button className="secondary" key={j} onClick={()=>s.action(async()=>download(await s.api(`/analyses/${trace.analysis_id}/artifacts/${i}/${j}`),`satquery-${i}-${j}.tif`))}>Download raster {i+1}.{j+1}</button>)}</section>)}<JsonDetails value={trace} label="Verified operation records"/></>}
