@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pydantic
+numpy
+rasterio
+pyproj
+pytest
+httpx
