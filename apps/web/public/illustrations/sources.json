@@ -1,0 +1,22 @@
+{
+  "earth.jpg": {
+    "url": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia18/pia18033/PIA18033.jpg?w=900",
+    "bytes": 161597,
+    "sha256": "4d815225905d6d248809aa9f25f125de59d0d40fc2ad4edc7c90ac59a88671bd"
+  },
+  "optical.jpg": {
+    "url": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/landsat/landsat-10/Primavera%20do%20Leste,%20Brazil.jpg?w=600",
+    "bytes": 113402,
+    "sha256": "e3deaf400ba12d2002318267c63312678a7a1b79619854b023709b66c00ffc01"
+  },
+  "forest.jpg": {
+    "url": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/landsat/2023/09/Forests_Yurimaguas_OLI_2019191.jpg?w=600",
+    "bytes": 76443,
+    "sha256": "50f618a5a207b2590d0459ebb7d79bfad6e67c55f7caf56685ca244bb1b51350"
+  },
+  "radar.jpg": {
+    "url": "https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia26/pia26615/PIA26615.jpg?w=600",
+    "bytes": 78397,
+    "sha256": "3847660037a1b3e5ea114badf112474461c0d82d960171e431a52878cea45e2a"
+  }
+}
