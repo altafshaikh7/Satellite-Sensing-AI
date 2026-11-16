@@ -92,3 +92,6 @@ checkpoints/
 __pycache__/
 **/__pycache__/
 *.pyc
+
+# Local Kaggle datasets, checkpoints and recovery files
+/kaggle-debug/
