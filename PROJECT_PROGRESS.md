@@ -1173,3 +1173,65 @@ Focused command `.venv\Scripts\python.exe -m pytest -q tests/test_training.py te
 provisioning tests). These use synthetic fixtures and mocked boundary tests, never model
 execution. Backend/training compileall and training/handoff CLI help passed. Final full
 regression/build/browser verification pending at this entry; update below before verdict.
+
+### Credential detection hardening — 2026-11-16
+
+**Status: VERIFIED.** Fixed the auth boundary in `backend/app/ai/kaggle_auth.py` so
+`KAGGLE_CONFIG_DIR` is treated as the explicit credential root instead of falling back to
+user-home credentials in shared environments. This prevents false positives when the host
+machine has stale private Kaggle files while a test or isolated config intentionally uses an
+empty temporary dir. The function still accepts valid `kaggle.json` and documented private
+credential files when they are present under the active config root.
+
+Verification command:
+`.venv\Scripts\python.exe -m pytest tests/test_provisioning.py tests/test_training.py -q`
+=> **61 passed, 0 failed** in 2.74s.
+
+### Safe workspace restructuring preflight — 2026-11-17
+
+Status: BLOCKED at the explicit editor/agent closure boundary; not a migrated workspace.
+Read the new directive; stopped AI development/training work. Actual Git is now main at
+bb2b0f42d76ec9b25ce46eb87fcad10fe009105f, with prior user changes in this file and
+backend/app/ai/kaggle_auth.py plus untracked vault/kaggle-debug preserved.
+Read-only non-following scan: 49,773 files, 21,661 directories, 3,841,652,494 bytes,
+one Python junction. Target inner repo/workspace file absent. Vault exists with both
+requested checkpoints under reversed outer modality labels. Adapter SHA-256:
+optical 757e10ceec44e5d2e0b725cf7a8fb2d59882182e318e1020e7d3d0254bb47e1f;
+CDVQA 38f866240256638e90d9f55ff9b04c5756f2fd998640143a406e99110611d554.
+Both adapters are 3,047,000 bytes. No weights loaded or model approval claimed.
+
+Actual pre-migration regression: `.venv\Scripts\python.exe -m pytest -q tests --tb=short --basetemp=.cache/migration-baseline-20261116`
+=> 399 passed, 0 failed/skipped, 2 existing warnings, 301.86s. Python 3.12.14 and
+FastAPI/Rasterio imports pass; pip check clean; Next build and TypeScript exit 0;
+real browser PASS (19 routes x five widths, zero page errors), evidence
+.cache/browser-1794854372585/. These are CURRENT-LOCATION results, not relocation proof.
+
+Prepared outside repository: E:\SatQuery-Migration-20261117\Migrate-SatQuery.ps1.
+Syntax/plan mode and synthetic backup/junction/mismatch/closure guards tested. Initial
+fixture caught Robocopy ACL error despite exit 0; final private-ACL/data-only copy uses
+full inventory comparison. Fixture evidence preserved outside repo, not deleted.
+No real-source backup, rename, vault move, config repair or parent workspace creation
+has run. All drives C/D/E share physical Disk 0; planned backup is a separate private
+E sibling, not separate physical media. Multiple editor/agent/terminal processes remain;
+this active agent cannot safely rename its workspace or close unsaved editor work.
+
+Added docs/WORKSPACE_MIGRATION.md and this evidence entry; application code, model
+files, configuration and existing auth fix were not modified. Exact closure/run and
+rollback instructions accompany the standalone script. Next: user saves/closes all
+writers, reviews/runs guarded script from an external PowerShell, then reviews its
+actual backup/post-migration logs before declaring relocation VERIFIED. R01–R18
+acceptance remains unchanged. No commits/pushes/reset/cleanup.
+
+Closing migration evidence — 2026-11-17: CDVQA checkpoint_manifest.json independently
+matched all 9 declared file sizes and SHA-256 hashes; Optical V4's adapter hash file
+matched its computed adapter digest. No checkpoint deserialization/load occurred.
+Standalone script final SHA-256:
+F087D5CBC84E722034AE30DF1B32E99AB32BCB56939DF98268F98A953A2B01C6.
+Final PowerShell syntax and plan mode passed. Private handoff files:
+E:\SatQuery-Migration-20261117\PREFLIGHT_REPORT.md and ROLLBACK.md.
+These files and tiny preserved test fixtures are NOT a full project backup.
+Migration remains BLOCKED until all editors/agents/writers close; all post-migration
+checks remain NOT_STARTED. Only documentation/cache verification artifacts changed
+in this task; prior auth changes remain untouched. Actual original repo location is
+still E:\SatQuery-AI. No real-source move, backup, configuration repair or deletion.
+
