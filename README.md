@@ -1,1 +1,1 @@
-SatQuery AI 
+SatQuery-Ai
