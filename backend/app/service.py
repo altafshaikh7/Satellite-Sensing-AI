@@ -12,6 +12,7 @@ from backend.app.pipeline.jobs import JobExecutor
 from backend.app.pipeline.locks import FileLock
 from backend.app.ai.registry import ModelRegistry
 from backend.app.geospatial.pair_validator import validate_pair
+from backend.app.image_management import assert_live_assets, delete_image
 
 
 class Query(Contract):
@@ -19,6 +20,7 @@ class Query(Contract):
     image_ids: list[str] = Field(min_length=1,max_length=2)
     answer_kind: Literal['free_text','binary','mcq'] = 'free_text'
     options: list[str] = Field(default_factory=list,max_length=32)
+    task: Literal['vqa','change_vqa'] | None = None
 
 
 def classify(text):
@@ -61,10 +63,15 @@ class AnalysisService:
         self.executor=JobExecutor(storage)
         self.registry=ModelRegistry(storage)
 
-    def assets(self):
+    def assets(self, *, payload=False):
         with self.storage.state.transaction() as db:
-            ids=[item['image_id'] for _,item in self.storage.state.records(db,'asset:')]
-        return [self.image(i)[0] for i in ids]
+            deleting={name.split(':',1)[1] for name,_ in self.storage.state.records(db,'image-deletion:')}
+            records=[item for _,item in self.storage.state.records(db,'asset:') if item['image_id'] not in deleting]
+            # Serialize listing against deletion intent and finalization. Return a
+            # coherent snapshot instead of re-reading deleted registry rows later.
+            manifests=[self.storage.load(item['image_id'])[0] for item in records]
+            return [{**m.model_dump(mode='json'),'display_name':r.get('display_name') or m.original_filename_untrusted}
+                    for m,r in zip(manifests,records)] if payload else manifests
 
     def enroll(self,manifest,display_name=None):
         with self.storage.state.transaction() as db:
@@ -79,15 +86,19 @@ class AnalysisService:
     def image(self,identity):
         if not re.fullmatch('[0-9a-f]{32}',identity):raise PipelineError('NOT_FOUND','Image not found.')
         with self.storage.state.transaction() as db:
+            assert_live_assets(self.storage,db,[identity])
             if not db.execute('SELECT 1 FROM records WHERE name=?',('asset:'+identity,)).fetchone():
                 raise PipelineError('NOT_FOUND','Image not found.')
             self.storage.state.get(db,'asset:'+identity)
         return self.storage.load(identity)
 
+    def delete_image(self,identity):
+        return delete_image(self,identity)
+
     def plan(self,query):
         query=Query.model_validate(query)
         manifests=[self.image(i)[0] for i in query.image_ids]
-        tasks,error=classify(query.question)
+        tasks,error=([query.task],None) if query.task else classify(query.question)
         steps=[]
         for index,task in enumerate(tasks):
             step={'index':index,'task':task,'depends_on':list(range(index)), 'job':None,'error':None}
@@ -117,11 +128,12 @@ class AnalysisService:
             steps.append(step)
         identity=uuid.uuid4().hex
         plan={'schema_version':'1.0','plan_id':identity,'query':query.model_dump(),'created_at':time.time(),
-              'router':'deterministic-lexical-v1','input_hashes':{m.image_id:m.sha256 for m in manifests},
+              'router':'explicit-task-v1' if query.task else 'deterministic-lexical-v1','input_hashes':{m.image_id:m.sha256 for m in manifests},
               'steps':steps,'status':'ready' if not error and all(s['error'] is None for s in steps) else 'blocked',
               'error':error,'limitation':'Ordered bounded tools, not general reasoning. Metadata inspection is not visual inference.'}
         with self.storage.state.transaction() as db:
             if len(self.storage.state.records(db,'plan:'))>=self.storage.operations.max_retained_jobs:raise PipelineError('PLAN_CAPACITY','Plan retention capacity reached; operator archival required.')
+            assert_live_assets(self.storage,db,plan['input_hashes'])
             self.storage.state.put(db,'plan:'+identity,plan)
         return plan
 
@@ -140,6 +152,7 @@ class AnalysisService:
             'status':'ready','error':None,'limitation':'Explicit raster processing, not learned interpretation. Scientific validation is repeated by the worker.'}
         with self.storage.state.transaction() as db:
             if len(self.storage.state.records(db,'plan:'))>=self.storage.operations.max_retained_jobs:raise PipelineError('PLAN_CAPACITY','Plan capacity reached.')
+            assert_live_assets(self.storage,db,plan['input_hashes'])
             self.storage.state.put(db,'plan:'+identity,plan)
         return plan
 
