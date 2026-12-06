@@ -1,5 +1,15 @@
 # Local application — master directive implementation
 
+**Current paths and models, 2026-12-06:** use `E:\SatQuery-AI\SatQuery-AI` as the repository.
+Run `& .\scripts\start-local.ps1` there; it serves the built frontend and FastAPI together.
+Do not reinitialize existing secrets. Optical V4 and CDVQA V1 are provisioned for private
+CPU research. Both generate actual answers; one genuine CDVQA pair has now been evaluated,
+but three distinct pairs and independent scientific validation remain outstanding. Upload identified optical RGB TIFF on Optical Analysis (or choose an existing image),
+wait for the automatic preview, ask a question and click **Analyze Image**. Change VQA requires an ordered,
+metadata-compatible pair. Reuse the selection for another question. Answers can hallucinate;
+inspect the model warnings and downloadable provenance. Full current setup/evidence:
+[TWO_MODEL_VERIFICATION.md](TWO_MODEL_VERIFICATION.md). Earlier sections below are historical.
+
 Implemented 2026-11-13. Overall project status: IN_PROGRESS. This is an authenticated
 trusted-local research application, not a production service or completed ISRO AI.
 No trained checkpoints were found in the workspace search excluding environments,
@@ -305,3 +315,76 @@ Actual CLI startup is exercised by apps/web/local-launch-smoke.mjs using isolate
 secrets and browser capture; user configuration is preserved. It tests real socket
 binding, bootstrap, reload, API authorization and one-time replay rejection. Browser
 and Python commands with final results are recorded in PROJECT_PROGRESS.md.
+# Current troubleshooting — 2026-11-20
+
+The supported entrypoint remains `scripts/start-local.ps1`: FastAPI and the built
+Next.js export share one loopback server (default port 8000). No Next development
+server is needed. A separate controlled-browser check invokes that exact PowerShell
+script with an unused port and the existing operator configuration; it captures only
+the browser-open side effect, preserving the actual private session exchange.
+
+On Windows, Next 16.4.6 exports some Flight segment files into nested directories but
+requests their dotted URL names. `web_static.ExportedFrontend` maps only actual built
+files to those URLs and serves `text/x-component`. Unknown resources remain 404;
+prefetch remains enabled. `/favicon.ico` redirects to the existing ISRO WebP asset,
+served with `image/webp`; layout metadata also names that asset. No branding replacement.
+
+Upload uses raw TIFF bytes with filename/extension headers, same-origin credentials and
+the existing CSRF header. It is not a multipart endpoint. Upload success enrolls a hashed,
+owned image; it does not certify model compatibility. Specific raster validation codes
+now survive the worker boundary, and the UI displays the server's fixed public explanation.
+Native exception details and arbitrary local paths are not forwarded by this error mapper.
+
+The user's `RGB.byte.tif` (791 x 718, uint8 RGB, EPSG:32618, NoData=0) uploads and previews,
+but optical inference rejects its selected NoData pixels with `INPUT_NODATA`. Do not
+clear NoData tags or fill invalid pixels to force it through. A separate documented
+valid-pixel crop was generated at `.cache/optical-valid-20261120/RGB.valid-crop.tif`:
+128 x 128, source window col=592,row=112, source CRS and window transform retained.
+Its adjacent `.provenance.json` records hashes and the derivation. This is a real-data
+technical check, not a remote-sensing accuracy benchmark.
+
+Manual retest, from `E:\SatQuery-AI\SatQuery-AI`:
+
+```powershell
+# Stop the previous launcher with Ctrl+C before replacing its running code.
+& .\scripts\start-local.ps1
+```
+
+Use the newly opened private session. Open Optical Analysis, choose the valid crop above,
+wait for the uploaded confirmation, select it in the image library, generate preview,
+enter a question, Review workflow, then Run approved plan. Wait for the actual model
+answer and inspect its checkpoint/provenance. Change the question and repeat without
+uploading again. The full original sample should upload but refuse inference explicitly.
+A malformed TIFF should show `CORRUPT_RASTER` with an explanation; an expired session
+requires relaunch. Raw SAR/ambiguous bands/invalid pixels are not silently converted.
+
+If rebuilding after future frontend edits, run `npm.cmd run build` in `apps/web` before
+launching; runtime serves `out`, not source TSX. No secrets need to be recreated.
+“No matching tab found” was not located in application source or reproduced in controlled
+browsers; its originating tool/extension remains unconfirmed, so no application workaround
+was added. See [full verification and known limits](APPLICATION_VERIFICATION_20261120.md).
+
+
+## Focused analysis and image management — 2026-11-27
+
+All five analysis routes use labeled image slots and one Analyze action. Optical V4 and
+CDVQA V1 use the existing real adapters; SAR/fusion/pixel-change AI stays unavailable.
+Scientific tools and provenance remain in Advanced Details. Repeated questions reuse the
+selection. If a response is interrupted, Resume / refresh existing analysis reuses its
+plan/job; do not re-upload merely to retry. Current checks, screenshots/evidence, input
+limits and manual steps: [UX verification](ANALYSIS_UX_VERIFICATION_20261127.md).
+
+Data & Images now has per-image ⋮ actions and confirmed deletion. Only unreferenced uploads
+are deletable; any saved plan/job, including a preview, protects the source. No history is
+cascaded. Pending cleanup appears after reload with a retry action and is unavailable for
+new analysis. To test deletion, upload a disposable fixture and delete it before previewing.
+Existing user assets, secrets and checkpoints were not deleted or reinitialized.
+
+
+## Final UX verification — 2026-12-06
+
+Scoped UX acceptance is VERIFIED. Launch the existing script and use the automatic preview
+and single Analyze action; do not initialize secrets again. All five module states and
+central image management were tested. Full regression: 484 passed; actual launcher: 19
+routes, real GeoTIFF upload, two real Optical answers and accurate rejection/session errors.
+See ANALYSIS_UX_VERIFICATION_20261127.md for exact commands, screenshots and deletion policy.
