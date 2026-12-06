@@ -12,7 +12,7 @@ import asyncio
 
 from fastapi import FastAPI, Depends, Request, HTTPException, Query as QueryParameter
 from fastapi.responses import JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
+from backend.app.web_static import ExportedFrontend
 from starlette.concurrency import run_in_threadpool
 from backend.app.pipeline.storage import Storage
 from backend.app.pipeline.files import PipelineError, safe_path, inside, remove_owned, load_signing_key
@@ -23,6 +23,7 @@ from backend.app.benchmark import DatasetManifest, PredictionSet, evaluate
 from backend.app.schemas.raster import Contract
 from typing import Literal
 from backend.app.local_sessions import LocalSessions, COOKIE
+from backend.app.public_errors import public_message
 from pydantic import Field
 from urllib.parse import unquote
 
@@ -37,7 +38,7 @@ class LaunchRequest(Contract):
     ticket: str = Field(min_length=32,max_length=128)
 
 
-def create_app(root, key, tokens, *, web_directory=None):
+def create_app(root, key, tokens, *, web_directory=None, budgets=None):
     """tokens maps operator-provisioned SHA256 token digests to local user IDs."""
     root=safe_path(Path(root));root.mkdir(parents=True,exist_ok=True)
     if len(key)!=32 or not tokens:raise ValueError('Explicit 32-byte key and token-digest configuration required.')
@@ -48,7 +49,7 @@ def create_app(root, key, tokens, *, web_directory=None):
             if user not in services:
                 private=inside(root,root/user)
                 derived=hmac.new(key,('satquery-user-v1:'+user).encode(),'sha256').digest()
-                storage=Storage(private,manifest_key=derived,budgets=Budgets(max_input_bytes=32*1024**2))
+                storage=Storage(private,manifest_key=derived,budgets=budgets or Budgets(max_input_bytes=32*1024**2))
                 _=storage.state
                 services[user]=AnalysisService(storage)
             return services[user]
@@ -102,7 +103,7 @@ def create_app(root, key, tokens, *, web_directory=None):
     async def pipeline_error(request,exc):
         # Avoid disclosing local paths, queries or native decoder exception details.
         status=404 if exc.code=='NOT_FOUND' else 409
-        return JSONResponse({'error':{'code':exc.code,'message':'Request could not be completed. Check input compatibility and the local operator log.'}},status_code=status)
+        return JSONResponse({'error':{'code':exc.code,'message':public_message(exc.code)}},status_code=status)
 
     @app.exception_handler(Exception)
     async def unexpected(request,exc):
@@ -121,7 +122,13 @@ def create_app(root, key, tokens, *, web_directory=None):
 
     @app.get('/api/images')
     def images(service=Depends(authenticated)):
-        return [service.asset_payload(m) for m in service.assets()]
+        return service.assets(payload=True)
+
+    @app.get('/api/images/deletions')
+    def pending_deletions(service=Depends(authenticated)):
+        with service.storage.state.transaction() as db:
+            return [{'image_id':r['image_id'],'status':r['status']} for _,r in
+                    service.storage.state.records(db,'image-deletion:') if r['status']=='deleting']
 
     @app.get('/api/overview')
     def overview(service=Depends(authenticated)):
@@ -162,6 +169,10 @@ def create_app(root, key, tokens, *, web_directory=None):
     @app.get('/api/images/{image_id}')
     def image(image_id:str,service=Depends(authenticated)):
         return service.asset_payload(service.image(image_id)[0])
+
+    @app.delete('/api/images/{image_id}')
+    def delete_image(image_id:str,service=Depends(authenticated)):
+        return service.delete_image(image_id)
 
     @app.post('/api/images',status_code=201)
     async def upload(request:Request,service=Depends(authenticated)):
@@ -253,7 +264,7 @@ def create_app(root, key, tokens, *, web_directory=None):
                  'runtime':r['metadata']['runtime'],
                  **service.registry.status(r['metadata']['model_id'],r['metadata']['version'])} for _,r in records]
 
-    if web_directory and Path(web_directory).is_dir():app.mount('/',StaticFiles(directory=web_directory,html=True),name='workspace')
+    if web_directory and Path(web_directory).is_dir():app.mount('/',ExportedFrontend(web_directory),name='workspace')
     return app
 
 
@@ -261,4 +272,5 @@ def configured_app():
     config=safe_path(Path(os.environ['SATQUERY_CONFIG']))
     with config.open(encoding='utf-8') as stream:settings=json.load(stream)
     key=load_signing_key(settings['key_file'])
-    return create_app(settings['storage_root'],key,settings['token_sha256_users'],web_directory=settings.get('web_directory'))
+    budgets=Budgets.model_validate(settings['budgets']) if 'budgets' in settings else None
+    return create_app(settings['storage_root'],key,settings['token_sha256_users'],web_directory=settings.get('web_directory'),budgets=budgets)
