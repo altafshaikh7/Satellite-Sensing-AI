@@ -19,7 +19,7 @@ The acceptance column describes the full target. Current Phase 1B evidence is li
 | R05 | Additional captioning or text-guided grounding | Prioritize grounding head with pixel boxes and geospatial conversion; captioning is additional candidate | VRSBench grounding IoU/accuracy and coordinate checks; caption metrics if enabled | ml/tasks/grounding.py; services/api/evidence/coordinates.py | VRSBench/BigEarthNet.txt boxes; trained grounding head | IN_PROGRESS |
 | R06 | Bi-temporal change description or change VQA | Shared temporal encoders, feature differences and question fusion | CDVQA held-out VQA, unchanged/reversed-date controls and pair validation | ml/tasks/change_vqa.py; evaluation/change.py | CDVQA plus separately verified paired imagery; temporal encoder/head | IN_PROGRESS |
 | R07 | Co-registered optical–SAR joint analysis using both modalities | Separate S1/S2 encoders and learned fusion with modality masks | Joint vs single-modality baselines and ablations; reject misregistration | ml/tasks/joint_vqa.py; ml/encoders/fusion.py | Co-registered BigEarthNet S1/S2 plus text; modality-specific encoders/fusion | IN_PROGRESS |
-| R08 | Genuine RS adaptation/fine-tuning using BigEarthNet.txt or suitable open training data | Train adapters/heads on versioned RS splits; save real checkpoints | Training logs, changed weights, dataset manifest and held-out pre/post metrics | ml/training/; configs/training/; evaluation/adaptation.py | Versioned RS training splits; base weights and actual adapted checkpoints | NOT_STARTED |
+| R08 | Genuine RS adaptation/fine-tuning using BigEarthNet.txt or suitable open training data | Train adapters/heads on versioned RS splits; save real checkpoints | Training logs, changed weights, dataset manifest and held-out pre/post metrics | ml/training/; configs/training/; evaluation/adaptation.py | Versioned RS training splits; base weights and actual adapted checkpoints | IN_PROGRESS |
 | R09 | Automatic query classification and specialist selection | Task classifier plus capability-aware registry and explicit abstention | Routing confusion matrix and end-to-end dispatch tests including ambiguous queries | ml/routing/classifier.py; ml/registry.py; evaluation/routing.py | Labeled task/query set; trained classifier and capability registry | IN_PROGRESS |
 | R10 | Metadata, modality, pair compatibility validation | Validate sensor/bands, units, CRS/grid, overlap, time, registration and quality | Invalid CRS/band/polarization/date/overlap cases rejected with reasons | services/api/contracts/metadata.py; services/api/validation/pairs.py | Known-valid and invalid sensor/grid/date/polarization fixtures; no AI required | IN_PROGRESS |
 | R11 | Evidence-grounded responses and spatial outputs | Evidence references to tiles/boxes/masks; GeoJSON and overlays linked to answers | Spatial correctness and evidence faithfulness checks; unsupported claims abstain | services/api/evidence/; ml/tasks/grounding.py | Ground-truth boxes/masks; task-specific trained evidence outputs | IN_PROGRESS |
@@ -301,3 +301,56 @@ H unseen compatible GeoTIFF and J scientific reproducibility are BLOCKED by abse
 approved models/data/evaluation. I failure safety has passing existing software tests
 for malformed/incompatible/missing-model inputs, ownership, cancellation and budgets;
 this is scoped software PASS, not proof of actual model OOM/cancellation behavior.
+
+
+## Two real adapters — 2026-11-19
+
+R01–R18 requirements and exact acceptance tests above are preserved. R08 changes from
+NOT_STARTED to IN_PROGRESS because original trained LoRA artifacts, training/evaluation
+notebook outputs and real adapted CPU execution are now inspected. This is not a local
+training run or independent pre/post adaptation evaluation. No additional full requirement
+is VERIFIED. Exact evidence and commands: [TWO_MODEL_VERIFICATION.md](TWO_MODEL_VERIFICATION.md).
+
+| IDs | Actual contribution | Remaining acceptance |
+|---|---|---|
+| R01, R02, R10 | Bounded metadata-mapped RGB TIFF processing, native dtypes, radar/ambiguity/conflict refusal, unchanged geospatial pair validator | Broader sensor validation, unsupported calibration/product cases |
+| R03 | Existing benchmark-only PNG/JPEG admission preserved; smoke scripts are operator tools | Actual approved benchmark subset enrollment/evaluation |
+| R04, R05, R08 | Real Optical V4 LoRA executes; inspected source includes binary/caption training; raw answers and failures retained | Held-out RS accuracy, faithfulness, independent caption/grounding acceptance, geographic leakage/pre-post checks |
+| R06 | Real CDVQA adapter consumes two tensors; canonical notebook prompt/processor parity; synthetic API and identical-image controls | Genuine paired validation BLOCKED; incorrect positive unchanged-image response unresolved scientifically |
+| R07, R17 | Existing SAR/fusion/sensor pages and validation retained, no false readiness | Trained fusion/SAR specialists and unseen ISRO pairs remain unavailable |
+| R09 | Explicit task dispatch on optical/CDVQA pages plus existing capability-aware orchestration | Routing evaluation across full mandatory specialist scope |
+| R11, R12, R13 | Input/model hashes, actual recipes, raw answers, task/device/timing provenance; unavailable calibrated confidence | Spatial grounding, evidence faithfulness and calibration; generated numbers are not measurements |
+| R14, R15 | Existing UI/job/report flow consumes actual predictions; no design rewrite | Genuine valid-pair CDVQA end-to-end evidence and full scientific report scope |
+| R16, R18 | Pinned inference environment, original source hashes, repeatable smoke/API/parity/export tools | Independent complete benchmark reproduction, exact historical base revision, representative unseen validation |
+
+### Genuine one-pair and application audit — 2026-11-20
+
+R06/R16: actual CDVQA inference now runs on one complete user-supplied validation pair
+with all 16 question references. 15 matches and one false positive; identical-image
+controls yield ten false positives each. This resolves the missing-any-genuine-pair
+execution blocker, not independent temporal accuracy. R18 gains a corrected distinct-filename
+exporter and bounded archive evaluator. R02/R10 retain NoData and modality safeguards;
+R14 gains verified exported Flight URL mapping and useful upload errors. Acceptance
+criteria are unchanged and no full scientific requirement is promoted to VERIFIED.
+Evidence: CDVQA_ONE_PAIR_20261120.md and APPLICATION_VERIFICATION_20261120.md.
+
+
+## Focused analysis UX continuation — 2026-11-27
+
+R14 gains the consistent five-module upload/question/Analyze/result flow and central
+image-management menus; R10 preserves modality, temporal-order, NoData and geospatial
+checks. R13/R15 preserve signed traces/report exports while protecting all historical
+input references from deletion. R04/R06 retain genuine adapter execution; R07 specialist
+availability remains blocked. R01–R18 IDs and exact acceptance criteria above are unchanged.
+No additional full scientific requirement is promoted to VERIFIED. Scoped UX/security
+verification is recorded in ANALYSIS_UX_VERIFICATION_20261127.md.
+
+
+## Final UX verification — 2026-12-06
+
+R14 scoped UX/security checks now pass: five consistent analysis modules, secure central
+image deletion, 19 preserved routes and 95 responsive checks. R04/R06 real-adapter browser
+execution and repeat-question input reuse were reverified; R13 signed audit/history and
+R15 downloads remain intact. Full regression is 484 passes. These results do not establish
+full scientific acceptance for R04–R12/R16/R17; no R01–R18 acceptance text or full-requirement
+status is changed here. Evidence: ANALYSIS_UX_VERIFICATION_20261127.md, final December section.
