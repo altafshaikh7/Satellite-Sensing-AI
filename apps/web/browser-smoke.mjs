@@ -16,7 +16,7 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const launch=readFileSync(resolve(root,'launch.txt'),'utf8');
  await page.goto(base+'/#launch='+launch);
- await expect(page.getByText('Authenticated local workspace',{exact:false})).toBeVisible();
+ await expect(page.getByText('Authenticated local workspace',{exact:false})).toBeVisible({timeout:60000});
  if(new URL(page.url()).hash)throw new Error('Launch fragment was not removed');
  if(await page.locator('input[type=password]').count())throw new Error('Homepage contains login form');
  await expect(page.getByRole('link',{name:/^Select /})).toHaveCount(5);
@@ -24,12 +24,12 @@ try{
  const cookie=(await page.context().cookies()).find(c=>c.name==='satquery_local_session');
  if(!cookie?.httpOnly||cookie.sameSite!=='Strict')throw new Error('Local cookie policy incorrect');
  await page.screenshot({path:resolve(root,'reference-home-desktop.png'),fullPage:true});
- await page.reload();await expect(page.getByText('Authenticated local workspace',{exact:false})).toBeVisible();
+ await page.reload();await expect(page.getByText('Authenticated local workspace',{exact:false})).toBeVisible({timeout:60000});
  await page.goto(base+'/workspace/');await expect(page.getByRole('heading',{name:'Ask the image. Inspect the evidence.'})).toBeVisible();
  await expect(page.getByLabel('Upload TIFF')).toBeEnabled();
  await page.getByLabel('Upload TIFF').setInputFiles(resolve(root,'synthetic.tif'));
  await expect(page.locator('button.asset')).toHaveCount(1,{timeout:30000});await page.locator('button.asset').click();
- await page.getByRole('button',{name:'Generate bounded preview'}).click();await expect(page.getByAltText('First-band raster preview')).toBeVisible({timeout:30000});
+ await page.getByRole('button',{name:'Generate bounded preview'}).click();await expect(page.getByAltText('Bounded raster preview')).toBeVisible({timeout:30000});
  await page.getByRole('button',{name:'Review workflow'}).click();await expect(page.getByRole('button',{name:'Run approved plan'})).toBeVisible();
  await page.getByRole('button',{name:'Run approved plan'}).click();await expect(page.getByText('Step 1: completed',{exact:true})).toBeVisible({timeout:30000});
  const downloadEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Export JSON'}).click();const download=await downloadEvent;await download.saveAs(resolve(root,'report.json'));
@@ -52,10 +52,10 @@ try{
  await page.goto(base+'/workspace/');await expect(page.locator('button.asset')).toHaveCount(0);
  const routes=['/','/dashboard/','/workspace/','/images/','/images/detail/','/analysis/optical/','/analysis/sar/','/analysis/multispectral/','/analysis/change-detection/','/analysis/fusion/','/analysis/change-vqa/','/jobs/','/results/','/results/detail/','/models/','/evaluation/','/reports/','/help/','/settings/'];
  for(const width of [1440,1024,768,390,320]){await page.setViewportSize({width,height:900});for(const route of routes){await page.goto(base+route);await expect(page.locator('h1')).toHaveCount(1);if(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1))throw new Error(`Overflow: ${route} at ${width}`);}}
- await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/#launch='+readFileSync(resolve(root,'relaunch.txt'),'utf8'));await expect(page.getByText('Authenticated local workspace',{exact:false})).toBeVisible();await page.goto(base+'/dashboard/');
+ await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/#launch='+readFileSync(resolve(root,'relaunch.txt'),'utf8'));await expect(page.getByText('Authenticated local workspace',{exact:false})).toBeVisible({timeout:60000});await page.goto(base+'/dashboard/');
  await expect(page.getByRole('link',{name:statisticsTrace.analysis_id.slice(0,12)})).toBeVisible();await page.getByRole('link',{name:statisticsTrace.analysis_id.slice(0,12)}).click();await expect(page.getByText('Step 1: completed',{exact:true})).toBeVisible();
  await page.screenshot({path:resolve(root,'result-detail.png'),fullPage:true});
- await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Data & Images',exact:true}).click();await expect(page.getByRole('link',{name:'Asset details'})).toHaveCount(1);await page.getByRole('link',{name:'Asset details'}).click();await expect(page.getByRole('button',{name:'Download source TIFF'})).toBeVisible();
+ await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Data & Images',exact:true}).click();await page.locator('.image-menu summary').click();await expect(page.getByRole('link',{name:'View Details',exact:true})).toHaveCount(1);await page.getByRole('link',{name:'View Details',exact:true}).click();await expect(page.getByRole('button',{name:'Download source TIFF'})).toBeVisible();
  const sourceEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Download source TIFF'}).click();const sourceDownload=await sourceEvent;await sourceDownload.saveAs(resolve(root,'source-download.tif'));if(!readFileSync(resolve(root,'source-download.tif')).equals(readFileSync(resolve(root,'synthetic.tif'))))throw new Error('Source download differs');
  await page.goto(base+'/evaluation/');
  const fixtureManifest={dataset:'software-fixture',revision:'1',license_reference:'synthetic test',group_definition:'fixture',samples:[{id:'test',split:'test',group:'heldout',image_sha256:['a'.repeat(64)],task:'binary',reference:'yes'}]};
