@@ -16,6 +16,13 @@ with rasterio.open(root/'synthetic.tif','w',driver='GTiff',width=32,height=32,co
                    crs='EPSG:32643',transform=from_origin(500000,2000000,10,10)) as out:
     out.write(np.arange(3072,dtype='uint16').reshape(3,32,32));out.update_tags(MODALITY='optical')
     for i,name in enumerate(['red','green','blue'],1):out.set_band_description(i,name)
+for filename,modality,date in [('before.tif','optical','2025-01-01'),('after.tif','optical','2026-01-01'),('sar.tif','sar','2025-01-01')]:
+    count=1 if modality=='sar' else 3
+    with rasterio.open(root/filename,'w',driver='GTiff',width=32,height=32,count=count,dtype='uint16',
+                       crs='EPSG:32643',transform=from_origin(500000,2000000,10,10)) as out:
+        out.write(np.ones((count,32,32),dtype='uint16')*100)
+        out.update_tags(MODALITY=modality,ACQUISITION_DATE=date)
+        for i,name in enumerate(['VV'] if modality=='sar' else ['red','green','blue'],1):out.set_band_description(i,name)
 app=create_app(root/'users',secrets.token_bytes(32),{hashlib.sha256(token.encode()).hexdigest():'browser_test'},
                web_directory=Path(__file__).resolve().parents[1]/'apps/web/out')
 app.state.local_sessions.enabled=True
