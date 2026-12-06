@@ -29,6 +29,11 @@ class Lifecycle:
         record = DurableJob(job_id=uuid.uuid4().hex,parameters=job,lifecycle='queued',
                             created_at=time.time(),updated_at=time.time())
         with self.state.transaction() as db:
+            for identity in job.image_ids:
+                name='image-deletion:'+identity
+                if db.execute('SELECT 1 FROM records WHERE name=?',(name,)).fetchone():
+                    self.state.get(db,name)
+                    raise PipelineError('IMAGE_DELETED','Deleted inputs cannot be submitted to a worker.')
             records = self.state.records(db,'job:')
             if sum(r['lifecycle']!='retired' for _,r in records)>=self.state.policy.max_retained_jobs:
                 raise PipelineError('JOB_CAPACITY','Retained job capacity is exhausted; run explicit retention.')
@@ -52,7 +57,12 @@ class Lifecycle:
 
     def run(self, job_id):
         s, state = self.storage,self.state
-        with FileLock(s.root,'owner-'+job_id).held(state.policy.lock_timeout_seconds):
+        # This lock covers an entire bounded attempt, not a short state update.
+        # Duplicate execution callers must be able to await that attempt and read
+        # its authenticated result. Keep waiting finite; never steal ownership or
+        # extend the worker deadline. Other control locks retain the short timeout.
+        wait_seconds=s.budgets.timeout_seconds+state.policy.lock_timeout_seconds
+        with FileLock(s.root,'owner-'+job_id).held(wait_seconds):
             with state.transaction() as db:
                 record=state.job(db,job_id)
                 if record.lifecycle in ('completed','failed','cancelled') and record.outcome:
