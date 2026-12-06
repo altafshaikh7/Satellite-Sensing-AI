@@ -9,7 +9,7 @@ from .files import safe_path, PipelineError
 
 class FileLock:
     def __init__(self, root, name):
-        if not re.fullmatch(r'(owner|worker|stage|plan|analysis|model)-[0-9a-f]{32}|slot-[0-9]{1,2}|initialize', name):
+        if not re.fullmatch(r'(owner|worker|stage|plan|analysis|model|delete)-[0-9a-f]{32}|slot-[0-9]{1,2}|initialize', name):
             raise PipelineError('UNSAFE_ID', 'Invalid internal lock name.')
         self.path = safe_path(Path(root)/'.control'/'locks'/f'{name}.lock')
         self.handle = None
