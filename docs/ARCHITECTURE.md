@@ -304,4 +304,64 @@ Credential detection now recognizes documented token-file/OAuth sources without 
 or logging secret values. Provisioning can select another owned notebook while keeping
 explicit saved versions, member hashes, quarantine and approval separation. Runtime,
 license and scientific acceptance remain distinct from successful integrity validation.
-Kaggle/ML execution is BLOCKED; no real model was trained, imported, approved or run.
+Kaggle/ML execution was BLOCKED at that historical entry; no model execution was claimed then.
+
+## Two-adapter local integration — 2026-11-19
+
+Existing API, session, Next.js pages and durable signed workers are retained. Fixed
+`smolvlm_lora_cpu_v1` runtime supports exactly the reviewed Optical V4/vqa and CDVQA
+V1/change_vqa identities. Registry availability validates the expected weight/config/
+processor hashes; actual execution repeats full artifact and input integrity checks.
+`lora_export.py` creates a data-only curated copy, while the existing importer handles
+publication into managed storage. Original checkpoints and trainer states are preserved.
+No model downloads occur during requests; no arbitrary remote code or pickle is loaded.
+
+Explicit task selection on the optical/CDVQA pages avoids lexical routing ambiguity;
+general orchestration and raster tools remain. `optical.py` validates metadata-mapped
+RGB, rejects radar/conflicts/invalid samples, and records bounded visualization transforms.
+Previews use RGB only when identified. Model outputs are shown as raw uncalibrated text,
+with checkpoint/device/duration and persisted signed provenance. No generated area,
+location, season or count is treated as independently measured evidence.
+
+One worker per user, CPU float32, 3 GiB cooperative memory budget and 300-second timeout.
+Separate per-job loads prevent adapter switching races and retain process termination;
+no warm daemon or hard OS sandbox was introduced. Original CPU/GPU engineering limits
+and scientific claims are documented in [TWO_MODEL_VERIFICATION.md](TWO_MODEL_VERIFICATION.md).
+
+The manually relocated normal operator store required a narrow empty-store repair:
+verified old-root HMAC, configuration-only/no-data checks, backup, unchanged store ID/key,
+then new-root binding. This does not weaken normal marker validation or support populated
+store migration. Credentials were compared before/after and remained unchanged.
+# Local export serving and diagnostics — 2026-11-20
+
+The shared FastAPI/Next static-export architecture is retained. `web_static.ExportedFrontend`
+adds an inventory-derived mapping from Next's dotted Flight segment request filenames to
+Windows-exported nested segment files. Unknown paths still fail; no generic HTML fallback
+or blanket prefetch disablement. Flight responses use text/x-component; the existing logo
+serves the favicon request. API routes retain precedence and existing local security headers.
+Raster inspection workers preserve specific structured validation codes; API diagnostics
+map known codes to fixed path-free explanations. Upload XHR and fetch display those
+explanations, while existing CSRF, ownership, byte limits and NoData policies remain intact.
+Offline CDVQA ZIP evaluation is an operator harness, not a PNG upload-policy bypass.
+Evidence and exact operational limits: APPLICATION_VERIFICATION_20261120.md.
+
+
+## Focused analysis UX continuation — 2026-11-27
+
+The five analysis pages now use a shared focused client with per-module slot contracts,
+exact model-ID plan checks, auto previews, guarded plan/submit/run execution and recovery
+of the same plan after a lost response. Existing FastAPI orchestration, workers and model
+approval remain authoritative. Central image management uses owner-scoped DELETE with
+signed intent/final audit records, a per-image lock and SQLite admission guards. Referenced
+inputs are protected; incomplete cleanup is retryable and blocks selection/inference.
+See ANALYSIS_UX_VERIFICATION_20261127.md for boundaries and fresh evidence.
+
+
+## Final UX verification — 2026-12-06
+
+Duplicate durable-job execution now waits for the same owner for a finite worker-budget
+plus control-lock interval, then authenticates/reuses its completed result. This fixes a
+reproduced short-lock BUSY failure without new attempts, lock stealing or longer worker
+deadlines. Control-lock waits and resource/isolation limits remain unchanged. Final scoped
+UX checks: 484 Python passes, 95 responsive route checks, all five module workflows and
+six successful real-model browser/launcher jobs. Full evidence: ANALYSIS_UX_VERIFICATION_20261127.md.
