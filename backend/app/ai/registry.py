@@ -80,6 +80,12 @@ def availability(card, approval, *, catalog):
     if card.adapter_id not in catalog:reasons.append('No reviewed adapter implementation is installed.')
     if card.adapter_id=='smolvlm_merged_cpu_v1' and not {'torch','transformers','safetensors','Pillow'}<=set(card.runtime.dependencies):
         reasons.append('Optical adapter requires exact torch/transformers/safetensors/Pillow versions.')
+    if card.adapter_id=='smolvlm_lora_cpu_v1' and not {'torch','transformers','peft','safetensors','Pillow'}<=set(card.runtime.dependencies):
+        reasons.append('LoRA adapter requires exact torch/transformers/peft/safetensors/Pillow versions.')
+    if card.adapter_id=='smolvlm_lora_cpu_v1':
+        from .lora import validate_card
+        try:validate_card(card)
+        except PipelineError as exc:reasons.append(exc.code+': '+str(exc))
     if card.runtime.requires_hard_isolation:reasons.append('Required hard OS isolation is unavailable.')
     if card.runtime.device!='cpu':reasons.append('CUDA execution readiness has not been verified.')
     for name,version in card.runtime.dependencies.items():

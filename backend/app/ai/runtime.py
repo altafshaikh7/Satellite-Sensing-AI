@@ -1,4 +1,4 @@
-"""Fixed adapter boundary. There are deliberately NO production adapters yet."""
+"""Fixed reviewed adapter boundary, gated by trusted local runtime approval."""
 from datetime import datetime,timezone
 import hashlib
 from pathlib import Path
@@ -32,7 +32,8 @@ def adapter_catalog(approval):
     """Candidate code is enabled only by trusted recorded runtime verification."""
     if not approval.adapter_runtime_verified:return ADAPTERS
     from .smolvlm import SmolVLMAdapter
-    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter})
+    from .lora import SmolVLMLoraAdapter
+    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter,'smolvlm_lora_cpu_v1':SmolVLMLoraAdapter})
 
 
 def check_request(request,card,digest_value):
@@ -54,7 +55,8 @@ def invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest, d
         model_artifact_hashes={f.path:f.sha256 for f in card.files},preprocessing_version=card.preprocessing_version,
         preprocessing=prepared,input_hashes={p['image_id']:p['sha256'] for p in prepared},
         started_at=started,completed_at=datetime.now(timezone.utc),adapter_id=card.adapter_id,
-        execution_environment={'python':platform.python_version(),'device':card.runtime.device})
+        execution_environment={'python':platform.python_version(),'device':card.runtime.device,
+                               **getattr(adapter,'environment',{})})
     return validate_prediction(raw,request,card,approval,prepared,provenance)
 
 

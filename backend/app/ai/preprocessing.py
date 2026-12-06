@@ -1,4 +1,4 @@
-"""Explicit band/physics contracts; no inferred calibration or silent resizing."""
+"""Explicit band/physics contracts and recorded bounded RGB preparation for reviewed LoRAs."""
 import math
 from dataclasses import dataclass
 import numpy as np
@@ -17,6 +17,14 @@ def prepare_inputs(card, manifests):
     manifests=[InputManifest.model_validate(m) for m in manifests]
     if len(manifests)!=len(card.inputs):raise PipelineError('INPUT_COUNT','Model requires its declared single/pair layout.')
     if len({m.image_id for m in manifests})!=len(manifests):raise PipelineError('INPUT_COUNT','Pairs require distinct input references.')
+    if card.adapter_id=='smolvlm_lora_cpu_v1':
+        from .optical import recipe_for
+        prepared=[recipe_for(m,s.role) for m,s in zip(manifests,card.inputs,strict=True)]
+        if len(manifests)==2:
+            result=validate_pair([ValidationResult(metadata=m.file_metadata) for m in manifests],workflow='bitemporal')
+            if result.status!=PairStatus.COMPATIBLE:
+                raise PipelineError('PAIR_INCOMPATIBLE','CDVQA requires verified dates and compatible geospatial grids; unregistered pairs are not silently compared.')
+        return prepared
     prepared=[]
     for manifest,spec in zip(manifests,card.inputs,strict=True):
         m=manifest.file_metadata
@@ -81,6 +89,9 @@ class PreparedArray:
 
 def read_prepared(path, recipe, *, limits=None, registry=None):
     limits=limits or Limits()
+    if recipe.get('scaling',{}).get('method') in ('uint8_div255','per_channel_percentile_2_98'):
+        from .optical import read_optical
+        return read_optical(path,recipe,limits=limits,registry=registry)
     count=len(recipe['band_indices'])
     if recipe['width']*recipe['height']*count*24>limits.max_read_bytes:
         raise PipelineError('PREPROCESSING_BUDGET','Prepared arrays exceed conservative memory budget.')

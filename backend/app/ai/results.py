@@ -69,4 +69,8 @@ def validate_prediction(raw, request, card, approval, prepared, provenance, *, v
         raise PipelineError('OUTPUT_PROVENANCE','Input/processing provenance is inconsistent.')
     return ValidatedPrediction(question=request.question,prediction=prediction,spatial_evidence=spatial,provenance=provenance,
         limitations=['Output structure/evidence references validated; semantic correctness is not certified.',
-                     'Grid compatibility does not certify image-content registration or radiometric calibration.'])
+                     'Grid compatibility does not certify image-content registration or radiometric calibration.']+
+                    [warning for recipe in prepared for warning in recipe.get('warnings',[])]+
+                    (['RGB-trained research model: generated counts, ratios and land-cover claims are not measured geospatial evidence.',
+                      'The original training base revision was not recorded; local CPU generation may differ from Kaggle FP16.']
+                     if card.adapter_id=='smolvlm_lora_cpu_v1' else []))
