@@ -1,5 +1,26 @@
 # Phase 2A — internal model integration
 
+**Latest, 2026-11-20:** CDVQA executed all 16 supplied questions on the genuine
+`02180.png` pair, scoring 15/16 normalized exact matches. The archive has three image
+annotation records but one unique pair. Ten false positives occurred in each identical-image
+control; Q7's incorrect `yes` was reproduced with the original processor and standard PEFT
+loader. This is a scientific limitation, not corrected by changing predictions.
+See [question-level evidence](CDVQA_ONE_PAIR_20261120.md). The former missing-any-real-pair
+blocker is resolved; three distinct pairs, geographic split audit and broad accuracy are not.
+
+**Current update, 2026-11-19:** the historical foundation descriptions below are retained.
+Two real user-owned LoRA adapters now execute through the existing runtime and API on
+CPU. See [Two-model verification](TWO_MODEL_VERIFICATION.md) for exact source/checkpoint
+hashes, notebook prompt parity, actual outputs, commands and remaining blockers.
+The normal local operator registry contains Optical V4 and CDVQA V1 under private
+research approval. Genuine CDVQA validation is BLOCKED on a missing real paired subset;
+synthetic/API checks and an incorrect identical-image control are not accuracy evidence.
+No SAR/fusion/change-mask specialist is enabled. Scientific requirements remain incomplete.
+Final verification: 442 Python tests passed, zero failed/skipped; production build and
+TypeScript passed; 95 responsive route checks passed; four actual-weight browser jobs
+passed with zero page errors. Both repeated-question flows retained uploaded image IDs.
+These verify software execution, not prediction accuracy. Full evidence is in the report above.
+
 Date: 2026-11-13. This is a tested integration foundation, not a trained satellite
 model. No production adapter, trained export, model download, PyTorch installation,
 HTTP endpoint or AI demonstration is supplied. `ADAPTERS` is an empty immutable
@@ -278,3 +299,23 @@ HTTP promotion operation. Actual runtime dependencies, preprocessing parity and 
 load/generation remain required before the existing operator can enable execution.
 The training runner's two-image branch does not create a reviewed local temporal
 adapter; SAR/fusion/grounding remain unsupported model work. See TRAINING_WORKFLOWS.md.
+
+
+## Focused analysis UX continuation — 2026-11-27
+
+The focused Optical and CDVQA pages combine existing plan/submit/run into one user click,
+verify the planned exact model ID, show genuine answers and retain original input IDs for
+follow-up questions. Four real-weight browser jobs and two actual-launch Optical jobs
+passed in this continuation; raw hallucinations and unsupported claims remain in evidence.
+Neither prompts, processors nor weights were changed. Other three specialist pages cannot
+execute unavailable AI. Scientific limits remain unchanged. Full evidence and commands:
+ANALYSIS_UX_VERIFICATION_20261127.md.
+
+
+## Final UX verification — 2026-12-06
+
+Final simplified-UX checks passed with the existing real adapters: two Optical and two
+CDVQA browser answers, plus two real GeoTIFF Optical answers through the normal launcher.
+No prompts, processor configuration, checkpoint weights or model-generated text were changed.
+The full 484-test regression passed. Raw hallucinations and synthetic-pair limitations remain
+explicit. See ANALYSIS_UX_VERIFICATION_20261127.md for provenance and exact artifacts.
