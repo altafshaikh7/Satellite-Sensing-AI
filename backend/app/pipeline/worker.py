@@ -26,7 +26,9 @@ def execute(request):
     def inspect(path, declaration=None):
         result = inspect_raster(path, declaration=declaration, limits=limits, registry=registry)
         if not result.valid:
-            raise PipelineError('INVALID_RASTER', '; '.join(i.message for i in result.issues))
+            errors=[i for i in result.issues if i.severity=='error']
+            raise PipelineError(str(errors[0].code) if errors else 'INVALID_RASTER',
+                                '; '.join(i.message for i in result.issues))
         return result
     if request['kind'] == 'stage':
         result = inspect(paths[0])
