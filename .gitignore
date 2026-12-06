@@ -95,3 +95,6 @@ __pycache__/
 
 # Local Kaggle datasets, checkpoints and recovery files
 /kaggle-debug/
+
+# Unused local duplicate of the tracked navbar logo
+/apps/web/public/illustrations/logo/
