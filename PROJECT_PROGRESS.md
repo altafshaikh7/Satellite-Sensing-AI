@@ -4,11 +4,11 @@
 
 - Project: SatQuery AI; Problem Statement ID: 26167.
 - Organization: ISRO — Department of Space; category: Software; theme: Space Technology.
-- Workspace: `E:\SatQuery-AI`.
-- Last updated: 2026-11-14, Asia/Calcutta.
-- Current work: master end-to-end directive, authorized across subsequent workstreams; IN_PROGRESS overall. Multi-page software checks: VERIFIED within the tested scope (332 regression passes, 19 routes, successful Next/TypeScript build and real browser smoke); detailed evidence is recorded in the 2026-11-14 master-directive section below. Real model execution and public deployment remain BLOCKED.
+- Workspace: `E:\SatQuery-AI\SatQuery-AI`; model vault/training sources remain in sibling directories.
+- Last updated: 2026-12-06, Asia/Calcutta.
+- Current work: five-module analysis UX and secure image management VERIFIED within tested local scope (final acceptance 2026-12-06). Full regression: 484 passed/0 failed/0 skipped; frontend build/typecheck and 95 responsive checks passed; six successful real-model browser/launcher jobs verified. Overall scientific project remains IN_PROGRESS; SAR/fusion/pixel-change specialists, broader validation, grounding, uncertainty and public deployment remain incomplete.
 - Phase 0 documentation/audit: VERIFIED within the limits recorded below; overall readiness verdict: PARTIAL.
-- Raster/model foundations preserved; authenticated local API, Next.js workspace, bounded orchestration, safe importer and metric utilities implemented. No real model inference or dataset benchmark verified.
+- Raster/model foundations, authenticated local API, Next.js workspace, bounded orchestration, importer and evaluation utilities preserved. Real adapter execution and limited one-pair CDVQA evidence are documented below; no broad benchmark-accuracy claim.
 - Phase 1A: VERIFIED. Phase 1B: VERIFIED. Phase 1C: VERIFIED. Phase 1D: VERIFIED. Phase 1E: VERIFIED. Phase 2A: VERIFIED. Master directive now authorizes continuation across workstreams; previous phase stop instructions are historical.
 
 Allowed statuses: NOT_STARTED, IN_PROGRESS, BLOCKED, IMPLEMENTED_UNVERIFIED, VERIFIED. VERIFIED must identify what was verified; document existence never verifies application functionality. Every future session must read this file first and update it after each phase, preserving evidence and blockers.
@@ -1235,3 +1235,346 @@ checks remain NOT_STARTED. Only documentation/cache verification artifacts chang
 in this task; prior auth changes remain untouched. Actual original repo location is
 still E:\SatQuery-AI. No real-source move, backup, configuration repair or deletion.
 
+
+
+### Two real LoRA integrations — 2026-11-19 continuation (IN_PROGRESS)
+
+Actual repository is now E:/SatQuery-AI/SatQuery-AI; original model vault is its sibling.
+Manual relocation and Python/private configuration path repairs were confirmed by reads.
+Preserved prior logo files and next-env changes. No commit/push/reset or checkpoint modification.
+New runtime: identity-bound offline SmolVLM LoRA CPU adapter, exact safetensors/base/processor
+hashes, tensor-name/shape/value verification, notebook-matched optical/CDVQA prompts,
+bounded explicit RGB preparation, existing signed worker/job integration and task-specific UI.
+Original four notebooks are available under E:/SatQuery-AI/TrainingSources and were inspected,
+not executed. No training occurred. Original base revision remains absent in those sources.
+
+Actual earlier baseline rerun: 399 passed, 0 failed/skipped, 2 warnings, 336.01s.
+New focused initial test run: 33 passed; after RGB-preview tests and continuation:
+`.venv/Scripts/python.exe -m pytest -q tests/test_lora_integration.py tests/test_continuation.py --tb=short --basetemp=.cache/lora-resume-focused-01`
+=> 53 passed, 0 failed/skipped, 29.38s. Full final regression pending.
+`npm.cmd run build` now PASSED (19 application routes retained); the earlier attempt was
+NOT executed because automatic approval review hit a usage limit, not a safety finding.
+Separate TypeScript/browser checks remain pending at this entry.
+
+Installed project-only CPU torch 2.9.1+cpu, Transformers 5.22.2, PEFT 0.21.2, Pillow 12.0.0,
+safetensors 0.8.0; complete resolved environment in requirements-inference-cpu.lock.txt.
+Pip check passed. Exact base revision d039ab0d4b9311b617e8ffec1d06c8464364aeb3,
+513,028,808-byte safetensors, SHA-256 74dea5904032e5ae99a2e0eef5179e6ac0f1dedc3ab0c7c2a5d4d387c843203e.
+Sandbox DNS failed; authorized host download succeeded. Originals preserved; data-only
+curated copies are in ignored .cache/lora-optical-v4 and .cache/lora-cdvqa-v1.
+
+Real optical CPU smoke: vegetation question -> yes; open 'What is visible...' -> no.
+Real CDVQA CPU identical-image control: building-change question -> yes (INCORRECT);
+'largest change' -> NVG_surface. Both use 168 verified LoRA tensors; image token counts
+64 optical /128 CDVQA. Observed peak RSS about 1.42/1.50 billion bytes. These are runtime
+checks, not model accuracy or independent validation. Details in .cache/lora-*-01.json.
+Actual isolated API run completed four real-weight jobs and verified persisted reports:
+optical yes and a generated description containing unsupported Finland/season/climate/area
+claims; synthetic temporal fixtures -> yes /green. Preserve these hallucinations as failures
+of scientific reliability; do not rewrite them into facts. Evidence .cache/lora-api-01/evidence.json.
+
+Missing genuine CDVQA pair remains BLOCKED. Current historical local download has im1 only.
+Read-only searches of current workspace, backup, older satellite workspace and recovery ZIP
+found no im2 pair. User confirmed the historical report does not prove local files exist.
+Need 2–5 same-filename im1/im2 files from SatQuery-AI-Datasets/cdvqa/cdvqa_val_subset plus
+matching Val_images/Val_questions/Val_answers records. Exact export instructions pending.
+Canonical PEFT/processor parity investigation and real browser wiring verification ongoing.
+No models registered in the normal local operator store yet; isolated API test approval only.
+R01–R18 acceptance criteria unchanged; no scientific requirement marked complete.
+
+
+### Resumed verification evidence — 2026-11-19
+
+Final Python regression `.venv/Scripts/python.exe -m pytest -q tests --tb=short --basetemp=.cache/lora-final-full-02`
+=> **442 passed, 0 failed, 0 skipped**, one expected synthetic PNG georeference warning,
+296.96s. This includes all 399 baseline tests plus 43 new tests. Pip check and compileall passed.
+Production build and TypeScript passed after the final filename/answer-rendering corrections.
+
+CDVQA canonical parity .cache/cdvqa-parity-01.json: source message equality; input_ids,
+attention_mask, pixel_values, pixel_attention_mask bitwise equality; standard PEFT loader
+also produced the incorrect identical-image `yes`. No hardcoded correction. Recovered vault
+__huggingface_repos__.json supports the pinned base commit; historical exact loaded bytes
+and FP16 parity remain unverified. Genuine paired validation remains BLOCKED.
+
+Normal operator provisioning initially failed STATE_INTEGRITY due to the pre-relocation
+root-bound store marker. Confirmed only one configuration row, zero uploads and zero jobs.
+Added/tested a strict empty-store-only rebind, preserved backup and store ID/key, repaired
+that binding, and imported both reviewed adapters for owner-authorized PRIVATE research.
+Normal configured app now reports both models available; SAR/fusion remain unavailable.
+Credential fields compared unchanged. Worker budgets only changed to 3 GiB /300s /one per user.
+Original checkpoints rehashed unchanged. All caches, model copies, secrets and kaggle-debug
+confirmed Git-ignored. No training, dataset download, commit or push occurred.
+
+Real-model browser checks are still running at this entry. Earlier harness failures are
+retained: login timing, upload before restored session, and position-based selection choosing
+an incompatible pair (correctly rejected). Added visible filenames and selected pairs by
+filename; new raw answer component now actually renders. Genuine API inference previously
+passed four jobs, including repeated questions, with actual raw hallucinations retained.
+Current detailed report and exact file list: docs/TWO_MODEL_VERIFICATION.md.
+
+### Final two-model handoff — 2026-11-19
+
+Verdict PARTIAL: tested private CPU software integration VERIFIED; genuine paired
+CDVQA scientific validation BLOCKED. This entry supersedes earlier pending browser,
+unregistered-model and incomplete-export statements without erasing their history.
+
+Final commands from apps/web:
+`npm.cmd run build`, `npm.cmd run typecheck`, `node lora-browser-smoke.mjs`,
+`node browser-smoke.mjs`, `node local-launch-smoke.mjs` all exited zero.
+Real-weight browser: four completed jobs, two per checkpoint, exact raw-answer display,
+correct routing, repeated questions with three total uploads, no stale answer, mobile
+overflow check, zero page errors. Evidence .cache/lora-browser-1795102510881/evidence.json.
+Desktop optical and mobile temporal screenshots inspected. CDVQA fixtures are synthetic
+technical tests only; model outputs are genuinely generated, not mocked.
+Final existing browser suite: 19 routes at five widths (95 checks), zero page errors,
+existing upload/raster/report/history/session workflows passed. Evidence:
+.cache/browser-1795102648600. Actual CLI launcher bootstrap/reload/API/replay-rejection
+passed: .cache/cli-launch-1795102683541. Final full Python result remains 442 passed,
+0 failed, 0 skipped, one expected warning, 296.96s; pip check clean.
+
+No test/security requirement was weakened. No retraining or original weight changes,
+navbar/logo redesign, public deployment, commit or push. Changed-file inventory, exact
+hashes, environment lock, runtime results and limitations: docs/TWO_MODEL_VERIFICATION.md.
+R01–R18 acceptance criteria remain unchanged; no full scientific requirement upgraded.
+
+Remaining: real annotated im1/im2 validation pairs; geographic split/leakage audit and
+independent model accuracy; unsupported generated location/season/area claims; CDVQA
+unchanged-image false positive; historical loaded-base/FP16 equivalence; redistribution
+rights. CPU execution reloads per worker; memory budgets are polled, not OS hard limits.
+Next action: export three complete pairs plus annotation records using
+scripts/export-cdvqa-validation-subset.py on Kaggle's attached SatQuery-AI-Datasets
+output, download only that ZIP into TrainingSources, verify hashes/order and run actual
+paired evaluation with raw predictions and unchanged-image controls. Exact source mount,
+records and export command are documented; no remote export or genuine pair test is claimed.
+
+### Genuine CDVQA validation and application reliability — 2026-11-20
+
+Overall verdict PARTIAL. Supported local software workflows VERIFIED; independent model
+reliability IN_PROGRESS. The prior missing-any-real-CDVQA-pair blocker is resolved.
+The requested three-distinct-pair export remains BLOCKED pending a corrected Kaggle export.
+
+Preserved main branch and all earlier uncommitted code, user logo assets, private config,
+operator secrets, original ZIP and model vault. No retraining, model replacement, commit,
+push, reset, clean or deletion. Original adapter hashes rechecked unchanged:
+Optical 757e10ceec44e5d2e0b725cf7a8fb2d59882182e318e1020e7d3d0254bb47e1f;
+CDVQA 38f866240256638e90d9f55ff9b04c5756f2fd998640143a406e99110611d554.
+
+ZIP audit VERIFIED: satquery_cdvqa_validation_3pairs.zip SHA-256
+fd754f830347ac191d0b66ca93ff0f703da5e2dea82b6b2e5040d7c26ac2231d.
+Three annotation image records refer to ONE unique 02180.png before/after pair; two
+readable 512x512 RGB PNGs, 16 linked questions. Bounds/member/path/CRC/hash/size/order
+and annotation joins passed. Unsigned manifest/source independence remains unverified.
+Existing exporter counted image IDs; corrected it to select distinct filenames, retain
+all associated annotations, validate readable matching PNGs, reject conflicting duplicate
+IDs/missing references and preserve existing outputs. Synthetic tests prove six images
+for three distinct pairs. No corrected genuine three-pair ZIP was generated or evaluated.
+
+Genuine CDVQA checkpoint_16492 CPU evaluation completed 16 temporal questions plus 32
+identical-image controls, all with actual generation and notebook-matched settings.
+Temporal normalized exact match: 15/16 (93.75%), TP9/TN6/FP1/FN0, not broad accuracy.
+Q7 first-image trees reference=no, raw prediction=yes. Each before/before and after/after
+control produced 10 false positives and six correct no answers. All 16 answers stayed
+identical across input variants. Exact notebook message/four input tensor parity and
+standard PEFT loading reproduced Q7=yes. No observed serving discrepancy explains it;
+model weakness/shortcuts on this sample remain. No labels/answers were rewritten.
+Full table, runtime configuration, hashes and revised Kaggle instructions:
+docs/CDVQA_ONE_PAIR_20261120.md; raw evidence .cache/cdvqa-genuine-20261120-host.
+
+Application fixes: inventory-derived Windows Next export Flight aliases (prefetch kept),
+text/x-component MIME, existing-logo favicon, specific worker raster error-code propagation,
+fixed public diagnostics and XHR/fetch error display. Unknown assets remain 404 and existing
+CSRF, ownership, input-size and NoData checks remain. No matching tab found was not found
+in source or reproduced; external origin is unconfirmed, not patched speculatively.
+
+Actual PowerShell launcher with existing operator configuration VERIFIED: all 19 routes,
+internal navigation, zero unexpected HTTP/console/page errors, real file-picker upload,
+preview, NoData refusal, real Optical V4 answers on a documented valid GeoTIFF crop,
+repeat questions with reused image ID, corrupt upload explanation and expired-session
+rejection. Original RGB.byte.tif uploaded HTTP201; its transfer failure was NOT reproduced.
+It contains NoData=0 and correctly refuses whole-view inference. The separate real crop
+.cache/optical-valid-20261120/RGB.valid-crop.tif uses source window [592,112,128,128],
+preserves EPSG:32618 and transform, and has fully valid selected pixels. Actual answers
+to vegetation/building questions were no/no, not asserted ground-truth labels. Normal
+operator storage gained verification uploads/jobs; all records, including repeated test
+uploads, are preserved. Test-started servers were closed; secrets were not reinitialized.
+
+Fresh final verification:
+- `.venv/Scripts/python.exe -m pytest -q tests --tb=short --basetemp=.cache/regression-20261120-final`
+  => 465 passed, 0 failed, 0 skipped, two expected synthetic-fixture warnings, 281.29s.
+- Prior full attempt: 463 passed/1 failed (worker collapsed CORRUPT_RASTER); fixed, then
+  focused worker/upload/pipeline checks 56 passed. Earlier archive/export/static run 21 passed.
+- `.venv/Scripts/python.exe -m pip check` => no broken requirements.
+- `npm.cmd run build` and `npm.cmd run typecheck` => PASS, 19 application routes preserved.
+- `node browser-smoke.mjs` => 95 responsive route checks and connected workflows PASS,
+  zero page errors; latest evidence .cache/browser-1795121032473 after UTF-8 label correction.
+- `node local-launch-smoke.mjs` => bootstrap/reload/API/replay security PASS;
+  .cache/cli-launch-1795120446642.
+- `node actual-launch-smoke.mjs` => actual PowerShell launcher/GeoTIFF/model/error flows PASS;
+  .cache/actual-launch-1795120843398.
+- `node lora-browser-smoke.mjs` => four real inference jobs PASS, zero page errors;
+  .cache/lora-browser-1795120844111. Synthetic CDVQA browser fixtures are not genuine accuracy.
+
+Earlier failed/stalled commands are retained in evidence: relative model-path rejection,
+interrupted duplicate evaluation, sandbox TestClient stall, browser inspector response-body
+eviction and opaque corrupt-raster diagnostics. Successful final checks did not weaken
+assertions; upload checks prove persisted assets and UI state, not merely the file picker.
+
+Exact created/modified file inventory, commands, reproduction and limitations:
+docs/APPLICATION_VERIFICATION_20261120.md. Updated TWO_MODEL_VERIFICATION, MODEL_INTEGRATION,
+LOCAL_APPLICATION, ARCHITECTURE and ISRO_REQUIREMENTS; R01–R18 acceptance unchanged.
+Current source changes are unstaged/uncommitted, with earlier untracked files preserved.
+
+Next: run corrected export on Kaggle with SatQuery-AI-Datasets attached, output
+satquery_cdvqa_validation_3distinct_v2.zip (preserve original), verify and evaluate its
+three distinct pairs. Broader independent evaluation/split audit, historical FP16 parity,
+uncertainty/grounding, SAR/fusion/pixel-change specialists and redistribution rights remain
+unverified. No mathematical zero-bug or general model-accuracy claim is made.
+
+
+## 2026-11-27 — focused analysis UX and owned image management (IN_PROGRESS)
+
+Authorized scope: simplify the five existing analysis modules, preserve real Optical V4
+and CDVQA V1 routing, keep unavailable specialists honest, and implement secure central
+image deletion. Existing application/model/data changes remain preserved and uncommitted.
+
+Implemented, awaiting complete verification: shared focused analysis view, automatic
+previews, compact existing-image selection, one Analyze action using the existing
+plan/submit/run APIs, interrupted-request recovery, collapsed scientific tools, and
+Data & Images action menus. Unreferenced uploads use signed deletion intent/final records;
+any retained plan/job reference (including previews) blocks deletion. Pending cleanup
+is inaccessible to inference and retryable. No historical evidence is cascaded.
+
+Current fresh evidence: production build passed (19 routes); new isolated deletion suite
+15 passed in 39.70s. Initial suite exposed an unsupported internal delete-lock prefix;
+fixed by explicitly allowlisting delete + a 32-hex ID. Two fixture/assertion mistakes
+were corrected without removing checks. Sandbox TestClient stalled and Next export mkdir
+was denied; host runs work. Browser/real-model/full-regression checks are still running.
+No claim of completed UX acceptance or new scientific model accuracy yet.
+
+
+## 2026-12-05 — interrupted UX verification resumed (IN_PROGRESS)
+
+Preserved the exact dirty repository and all previously implemented UX/deletion work.
+Recovered final November XML: 483 collected, 482 passed, one failure, zero skipped;
+the duplicate-process execution test still returned BUSY. Its short control-lock wait
+was shorter than an actual worker attempt, so attributing this only to model load was
+insufficient. Lifecycle.run now waits a finite worker-budget-plus-control-timeout window
+for the same job owner, then authenticates/reuses the completed result. Worker deadlines,
+other control-lock timeouts, approval, ownership and cancellation policies are unchanged.
+A new deterministic overlap test holds the first actual raster execution past the old
+control timeout and requires the second caller to reuse its sole attempt. Fresh focused,
+full-suite and browser verification are underway; prior evidence is retained as historical.
+
+
+Fresh December interim evidence: 20 focused tests passed; build/typecheck/pip passed;
+all five UX module checks and 95 responsive route checks passed; local launch/replay
+security passed. First full run: 483 passed/1 failed/0 skipped (529.39s), cancellation
+future exceeded 10s while browser suites ran concurrently. Duplicate-job regression now
+passes. Cancellation alone passes (3.82s), with actual process termination assertions.
+A sequential full regression is running, with existing timeouts/assertions preserved.
+Artifacts: .cache/ux-focused-20261205.xml, .cache/regression-20261205-ux.xml,
+.cache/browser-1796456404544, .cache/analysis-ux-1796456341791,
+.cache/cli-launch-1796456422082. No fresh full-suite pass claimed yet.
+
+
+## 2026-12-06 — recovered full regression and final verification (IN_PROGRESS)
+
+Recovered `.cache/regression-20261205-serial.xml`: **484 passed, zero failures, zero
+errors, zero skipped**, JUnit duration 598.237s. This completed after the prior session
+was interrupted. The duplicate-job ownership fix and cancellation checks both pass with
+unchanged assertions and worker timeouts. The prior failed concurrent runs remain in
+this log and the verification document; sequential testing avoids competing CPU load.
+No source changes were required at this resume. Four real-weight browser jobs and the
+normal PowerShell-launcher verification are the remaining checks before final UX status.
+The checkpoint files, private configuration, user assets and historical results remain
+preserved. No commit or push has been performed.
+
+
+2026-12-06 real-weight browser check: four jobs passed, zero page errors;
+.cache/lora-browser-1796545156951. Optical and CDVQA reused their selected image IDs and
+returned actual adapter outputs. Scientific hallucinations remain visible and uncorrected.
+Earlier Edge startup failure is preserved in .cache/lora-browser-1796545068866; blank-page
+probes passed and the unchanged harness succeeded on retry. Normal PowerShell-launcher
+verification is now running; final phase status awaits that result.
+
+
+## 2026-12-06 — focused analysis UX and image management complete (VERIFIED)
+
+Scoped verdict: PASS. All five analysis pages share labeled image slots, automatic previews,
+compact existing-image selection, one Analyze action where a real approved specialist exists,
+actual result/question association, repeat questions without upload, and collapsed scientific
+tools/provenance. Optical V4 and CDVQA V1 execute real adapters; other specialists remain
+honestly disabled. Central Data & Images menus support preview/details/analysis and owned
+confirmed deletion. Any retained plan/job reference, including previews, blocks deletion;
+pending cleanup is signed, unusable and retryable. No historical cascade is implemented.
+
+The final execution defect was short owner-lock waiting on duplicate job execution.
+Lifecycle.run now uses a finite worker-budget-plus-control-timeout wait, without extending
+worker deadlines or changing other control locks. New deterministic overlap coverage proves
+one actual raster attempt serves both callers. No existing tests were weakened.
+
+Final verified evidence (dates distinguished):
+- Full suite completed 2026-12-05, recovered 2026-12-06: 484 passed, 0 failed/errors/skipped;
+  .cache/regression-20261205-serial.xml, JUnit 598.237s.
+- Focused overlap + original concurrency + deletion: 20 passed (18 deletion), 78.11s;
+  .cache/ux-focused-20261205.xml.
+- TypeScript, Next production build (19 routes), pip check and diff whitespace checks passed.
+- 95 responsive route/viewport checks and connected workflows passed, zero page errors;
+  .cache/browser-1796456404544.
+- Five-module slots, unavailable states, actual metadata tools, deletion/cancel/references,
+  picker/remove and duplicate-click/lost-response recovery passed;
+  .cache/analysis-ux-1796456341791.
+- Private-launch bootstrap/reload/API/replay security passed; .cache/cli-launch-1796456422082.
+- 2026-12-06 real-weight browser: 4 jobs passed (2 Optical, 2 CDVQA), zero page errors;
+  .cache/lora-browser-1796545156951. Repeated questions retained identical input IDs/order.
+- 2026-12-06 actual PowerShell launcher: 19 routes, genuine GeoTIFF upload/preview, 2 successful
+  Optical answers, expected NoData refusal, corrupt upload and expired session handling;
+  zero unexpected HTTP/console/page errors; .cache/actual-launch-1796545699858.
+
+Commands: .venv/Scripts/python.exe -m pytest -q tests --tb=short
+--basetemp=.cache/regression-20261205-serial --junitxml=.cache/regression-20261205-serial.xml;
+python -m pip check; npm.cmd run typecheck; npm.cmd run build; node browser-smoke.mjs;
+node analysis-ux-smoke.mjs; node local-launch-smoke.mjs; node lora-browser-smoke.mjs;
+node actual-launch-smoke.mjs (Node/npm commands from apps/web).
+
+Preserved failures: original duplicate-job BUSY; concurrent-run cancellation test deadline;
+initial transient Edge launch closure. Final sequential regression and unchanged browser
+retry passed. Original checkpoint hashes match the documented baseline; no retraining,
+replacement, model downloads, fake answers, secret changes, commit or push. Test-only servers
+closed. Test deletion affected only newly created disposable fixtures; normal launcher tests
+added verification uploads/jobs without removing existing operator records.
+
+All exact created/modified files, raw outputs, screenshots, commands, security boundaries
+and manual retest steps are recorded in docs/ANALYSIS_UX_VERIFICATION_20261127.md (completed
+December 6). Related architecture, local application, model integration, two-model evidence
+and ISRO traceability documentation are updated; R01–R18 acceptance criteria are unchanged.
+
+Remaining: research-model hallucinations/false positives; no calibrated uncertainty or
+verified grounding; no approved SAR/fusion/pixel-change models; broader independent benchmarks
+and corrected three-distinct-pair CDVQA export/evaluation. No new broad scientific requirement
+is marked complete. Next implementation decisions require those actual resources/evidence;
+the authorized UX continuation is finished. Existing private-session launcher remains
+scripts/start-local.ps1 in E:/SatQuery-AI/SatQuery-AI.
+
+
+## 2026-12-06 — Academic Chapter 6.4 screenshot capture
+
+Status: VERIFIED for home and genuine Optical V4 capture; BLOCKED for a successful genuine bi-temporal GUI capture. This does not change overall scientific acceptance.
+
+- User requested screenshots only, preserving source, UI, model weights and functionality. Existing launcher `scripts/start-local.ps1` ran with normal private operator configuration on a free loopback port. Existing SatQuery branding retained.
+- Output directory: `E:\SatQuery-AI\report_screenshots`. `Fig_6_1_Home_Page.png` (1920x1087), `Fig_6_2_Optical_Image_Analysis.png` (1920x1774), `Fig_6_3_Bi_Temporal_Image_Analysis.png` (1920x1373). All PNGs decode and were visually inspected; last image records an actual refusal, not successful inference.
+- Fresh optical upload returned HTTP 201; existing genuine `RGB.valid-crop.tif` provenance hash matched. New image ID `28818a20b3cd4d9988c0f3a773157f49`; Optical V4 `checkpoint_04437` executed CPU float32 LoRA inference through the browser. Question `Is there vegetation in the image?`; raw answer `no`. No ground-truth correctness claim.
+- Fresh supplied CDVQA ZIP audit passed internal hashes/decode/annotation joins: one unique `02180.png` before/after pair, 16 questions. Browser attempts with both PNGs correctly showed `Only TIFF/GeoTIFF uploads are supported.` Analyze stayed disabled. No new CDVQA inference claimed. Compatible genuine dated/georeferenced TIFF pair remains needed for this requested screenshot; no synthetic substitute or invented metadata used.
+- Both original adapter SHA-256 values match prior records. Source snapshot comparison showed zero changes before this documentation-only append. Existing uncommitted files preserved; no commit, push, rebuild, dataset/model download, or implementation edits.
+- Commands: `node E:/SatQuery-AI/report_screenshots/capture_evidence_20261206/capture.mjs` (first attempt stopped on Edge inspector response-body cache error; evidence preserved); `node E:/SatQuery-AI/report_screenshots/capture_evidence_20261206/capture-retry.mjs` (completed captures using authenticated persisted-result reads). Project Python ran archive audit, crop/checkpoint hashing, PNG verify/decode, and source hash comparison. Successful browser run: zero page errors and zero HTTP failure responses. No regression tests rerun for screenshot-only work.
+- Full evidence, exact routes, limitations and PNG hashes: `../report_screenshots/SCREENSHOT_VERIFICATION.txt` and `../report_screenshots/capture_evidence_20261206_retry/`. Ordinary uploads/preview jobs and the genuine model result remain in operator storage. Capture-owned server/browser processes stopped.
+
+
+### 2026-12-06 — Landscape analysis history screenshot
+
+VERIFIED: existing `/results/` route captured through the supported private local launcher at 1920x1080, light mode. `../report_screenshots/Analysis_History_Landscape.png` is readable and visually checked; it shows the visible portion of actual saved history (20 records loaded), including genuine completed/failed states. No records or application code changed. Command: `node E:/SatQuery-AI/report_screenshots/capture-history.mjs`. Browser run: zero page errors / HTTP failure responses. PNG verified with project Python/Pillow.
+
+
+## 2026-12-06 — Authorized Git release audit (IN_PROGRESS)
+
+Inspected branch/status/remotes/recent history/staged diff/ignore rules and fetched origin. There are 68 changed/untracked file entries and no staged changes. Branch main diverges: 9 local-only commits and 2 remote-only commits. Remote-only commits 31af6b3 and 7ff7524 add/update README.md; net remote change adds the single line SatQuery-Ai. Sandbox fetch failed DNS; authorized host fetch succeeded. Origin: https://github.com/altafshaikh7/Satellite-Sensing-AI.git. Fresh project Python pip check passed (No broken requirements found). No commits, merge or push performed in this audit. Per-file source/security review, dependency-aware commits, fresh full regression/typecheck/build/integration verification, non-destructive remote reconciliation and post-push hash comparison remain pending. Existing changes and private artifacts preserved.
