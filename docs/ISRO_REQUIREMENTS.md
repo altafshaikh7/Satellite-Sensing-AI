@@ -354,3 +354,8 @@ execution and repeat-question input reuse were reverified; R13 signed audit/hist
 R15 downloads remain intact. Full regression is 484 passes. These results do not establish
 full scientific acceptance for R04–R12/R16/R17; no R01–R18 acceptance text or full-requirement
 status is changed here. Evidence: ANALYSIS_UX_VERIFICATION_20261127.md, final December section.
+
+
+## Model audit continuation — 2026-12-07
+
+[Complete model audit](COMPLETE_MODEL_AUDIT_AND_VERIFICATION.md) adds fresh exact-checkpoint execution, one-pair temporal/reversed/identical-image controls, and application verification. R01–R18 acceptance criteria and statuses are unchanged. One-scene 15/16 exact match and 10/16 identical-image false positives cannot certify R04/R06/R16; independent optical/CDVQA samples and stronger image conditioning remain required. GPU execution is unavailable in installed CPU-only PyTorch. Unapproved historical segmentation artifacts do not satisfy R07 or constitute the requested trained CD-V1 specialist.
