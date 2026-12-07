@@ -365,3 +365,8 @@ reproduced short-lock BUSY failure without new attempts, lock stealing or longer
 deadlines. Control-lock waits and resource/isolation limits remain unchanged. Final scoped
 UX checks: 484 Python passes, 95 responsive route checks, all five module workflows and
 six successful real-model browser/launcher jobs. Full evidence: ANALYSIS_UX_VERIFICATION_20261127.md.
+
+
+## Model audit continuation — 2026-12-07
+
+The existing serving architecture and checkpoint contracts are unchanged. The offline CDVQA evaluator now separates temporal references from identical-image and unscored reversed-order controls and records confusion/latency metrics. See [complete model audit](COMPLETE_MODEL_AUDIT_AND_VERIFICATION.md). Raw model behavior remains separate from application validation; no identity-based answer replacement or learned-accuracy fix is claimed.
