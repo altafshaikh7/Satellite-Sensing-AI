@@ -98,10 +98,37 @@ def normalize(value):
     return ' '.join(str(value).casefold().strip().split()).strip(' \t\n\r.,!?;:\"\'`“”‘’')
 
 
+def metrics(rows):
+    """Keep unscored controls and non-binary generations out of binary counts."""
+    scored=[r for r in rows if r['scored_references']]
+    counts=dict(tp=0,tn=0,fp=0,fn=0,non_binary=0)
+    for r in scored:
+        refs={normalize(v) for v in r['scored_references']}
+        if len(refs)!=1 or not refs <= {'yes','no'}:continue
+        actual=normalize(r['raw_answer']);expected=next(iter(refs))
+        if actual not in ('yes','no'):counts['non_binary']+=1;continue
+        counts[{('yes','yes'):'tp',('no','no'):'tn',('yes','no'):'fp',('no','yes'):'fn'}[actual,expected]]+=1
+    def ratio(a,b):return a/b if b else None
+    tp,tn,fp,fn=(counts[k] for k in ('tp','tn','fp','fn'))
+    times=sorted(float(r['runtime']['generation_seconds']) for r in rows if 'generation_seconds' in r.get('runtime',{}))
+    return {'executed':len(rows),'scored':len(scored),
+        'normalized_exact_match':ratio(sum(normalize(r['raw_answer']) in {normalize(v) for v in r['scored_references']} for r in scored),len(scored)),
+        'raw_exact_match':ratio(sum(r['raw_answer'] in r['scored_references'] for r in scored),len(scored)),
+        'binary_confusion':counts,'precision':ratio(tp,tp+fp),'recall':ratio(tp,tp+fn),
+        'f1':ratio(2*tp,2*tp+fp+fn),'false_positive_rate':ratio(fp,fp+tn),'false_negative_rate':ratio(fn,fn+tp),
+        'binary_scope':'Only unambiguous yes/no references and yes/no predictions; non-binary outputs counted separately.',
+        'generation_seconds':{'count':len(times),'min':min(times) if times else None,'max':max(times) if times else None,
+            'mean':sum(times)/len(times) if times else None},
+        'per_question_type':{kind:{'count':len(group),'correct':sum(bool(r['correct']) for r in group)}
+            for kind in sorted({r['question_type'] for r in scored})
+            for group in [[r for r in scored if r['question_type']==kind]]}}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--zip',type=Path,required=True);p.add_argument('--export',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True);p.add_argument('--controls',action='store_true')
+    p.add_argument('--reversed-control',action='store_true',help='Run swapped images without assigning unsupported ground truth.')
     a=p.parse_args();a.export=a.export.absolute();audit,rows,blobs=audit_archive(a.zip)
     a.output.mkdir(parents=True,exist_ok=False)
     (a.output/'audit.json').write_text(json.dumps(audit,indent=2),encoding='utf-8')
@@ -118,10 +145,11 @@ def main():
     adapter=SmolVLMLoraAdapter();results=[];start=time.perf_counter()
     try:
         adapter.load(card,a.export.absolute()/'resources')
-        for variant in ['temporal']+(['before_before','after_after'] if a.controls else []):
+        load_seconds=time.perf_counter()-start
+        for variant in ['temporal']+(['before_before','after_after'] if a.controls else [])+(['reversed'] if a.reversed_control else []):
             for row in rows:
                 inputs=[]
-                roles=['im1','im2'] if variant=='temporal' else ['im1','im1'] if variant=='before_before' else ['im2','im2']
+                roles={'temporal':['im1','im2'],'before_before':['im1','im1'],'after_after':['im2','im2'],'reversed':['im2','im1']}[variant]
                 for index,role in enumerate(roles):
                     data=blobs[f'{role}/{row["file_name"]}']
                     with Image.open(io.BytesIO(data)) as im:values=np.moveaxis(np.asarray(im.convert('RGB')),-1,0).astype('float32')/255
@@ -129,7 +157,7 @@ def main():
                         'role':['before','after'][index],'sha256':hashlib.sha256(data).hexdigest(),'scope':variant}))
                 request=InferenceRequest(model_id=card.model_id,model_version=card.version,task='change_vqa',preprocessing_version=card.preprocessing_version,question=row['question'])
                 prediction=adapter.infer(request,inputs)
-                references=row['references'] if variant=='temporal' else ['no'] if row['question_type']=='change_or_not' else []
+                references=row['references'] if variant=='temporal' else ['no'] if variant in ('before_before','after_after') and row['question_type']=='change_or_not' else []
                 result={**row,'variant':variant,'scored_references':references,'raw_answer':prediction.answer,
                     'correct':normalize(prediction.answer) in {normalize(x) for x in references} if references else None,
                     'status':'EXECUTED','runtime':dict(adapter.environment)}
@@ -144,8 +172,9 @@ def main():
             groups[variant]={'executed':len(measured),'correct':sum(r['correct'] is True for r in measured),
                 'false_positive':sum(normalize(r['raw_answer'])=='yes' and list(map(normalize,r['scored_references']))==['no'] for r in measured),
                 'false_negative':sum(normalize(r['raw_answer'])=='no' and list(map(normalize,r['scored_references']))==['yes'] for r in measured)}
-        report={'audit':audit,'groups':groups,'elapsed_seconds':time.perf_counter()-start,
-            'complete':len(results)==len(rows)*(3 if a.controls else 1),'scoring':'Notebook normalized exact match: casefold, whitespace, exterior punctuation; any reference.',
+        report={'audit':audit,'groups':groups,'metrics':{v:metrics([r for r in results if r['variant']==v]) for v in groups},
+            'load_seconds':locals().get('load_seconds'),'elapsed_seconds':time.perf_counter()-start,
+            'complete':len(results)==len(rows)*((3 if a.controls else 1)+int(a.reversed_control)),'scoring':'Notebook normalized exact match: casefold, whitespace, exterior punctuation; any reference.',
             'script_sha256':sha256(Path(__file__).absolute()),'broad_accuracy_claim':False}
         (a.output/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
         print(json.dumps(report),flush=True)
