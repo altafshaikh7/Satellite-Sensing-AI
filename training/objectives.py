@@ -7,12 +7,23 @@ def answer_labels(full,prompt,special_ids):
     if all(v==-100 for v in labels):raise ValueError('No answer tokens remain')
     return labels
 
-def sample_order(records,seed,step,count):
+def sample_order(records,seed,step,count,balance_answers=False):
     groups={}
     for record in records:groups.setdefault(record.task,[]).append(record)
     if not groups:raise ValueError('Training split is empty')
     rng=random.Random(seed+step);tasks=sorted(groups)
-    return [rng.choice(groups[rng.choice(tasks)]) for _ in range(count)]
+    selected=[]
+    for _ in range(count):
+        task=rng.choice(tasks);candidates=groups[task]
+        if balance_answers and task in ('binary','change_vqa'):
+            # Exact question text is the declared family; no generated labels.
+            questions={}
+            for record in candidates:
+                questions.setdefault(' '.join(record.question.casefold().split()),{}).setdefault(record.answer.strip().casefold(),[]).append(record)
+            answers=questions[rng.choice(sorted(questions))]
+            candidates=answers[rng.choice(sorted(answers))]
+        selected.append(rng.choice(candidates))
+    return selected
 
 def prompt(record):
     text=record.question
