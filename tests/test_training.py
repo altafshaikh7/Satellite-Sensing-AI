@@ -73,10 +73,54 @@ def test_answer_only_labels():
     with pytest.raises(ValueError):answer_labels([1,2],[9],set())
     with pytest.raises(ValueError):answer_labels([1,2],[1,2],set())
 
+
+def test_explicit_training_precision_contract():
+    config=dict(run_id='optical-v5-preflight',base_revision='a'*40,base_license_reference='reviewed',
+        manifest_sha256='b'*64,dependencies={k:'1.0.0' for k in ['torch','transformers','peft','safetensors','Pillow']})
+    assert Experiment.model_validate(config).precision=='float32'
+    assert Experiment.model_validate({**config,'precision':'float16'}).loss_scale==128
+    for invalid in [{'precision':'bfloat16'},{'loss_scale':0},{'loss_scale':float('nan')}]:
+        with pytest.raises(ValueError):Experiment.model_validate({**config,**invalid})
+
+
+def test_legacy_resume_hash_only_for_unchanged_float32_math():
+    from training.contracts import compatible_config_hashes
+    cfg=Experiment(run_id='old-experiment',base_revision='a'*40,base_license_reference='test',
+        manifest_sha256='b'*64,dependencies={k:'1.0.0' for k in ['torch','transformers','peft','safetensors','Pillow']})
+    legacy={k:v for k,v in cfg.model_dump(mode='json').items() if k not in ('precision','loss_scale','balance_answers')}
+    oldhash=hashlib.sha256(canonical(legacy)).hexdigest()
+    assert oldhash in compatible_config_hashes(cfg)
+    assert oldhash not in compatible_config_hashes(cfg.model_copy(update={'precision':'float16'}))
+    assert oldhash not in compatible_config_hashes(cfg.model_copy(update={'balance_answers':True}))
+
 def test_balanced_sampling_deterministic(dataset):
     m,_=dataset;records=Manifest.model_validate(m).records
     assert sample_order(records,7,10,20)==sample_order(records,7,10,20)
     assert len(sample_order(records,7,11,20))==20
+
+
+def test_answer_balance_does_not_follow_majority_prior():
+    from types import SimpleNamespace
+    rows=[SimpleNamespace(task='binary',question='Water visible?',answer='yes') for _ in range(90)]
+    rows += [SimpleNamespace(task='binary',question='Water visible?',answer='no') for _ in range(10)]
+    balanced=sample_order(rows,42,1,1000,balance_answers=True)
+    assert 400<sum(r.answer=='yes' for r in balanced)<600
+    assert balanced==sample_order(rows,42,1,1000,balance_answers=True)
+    assert sum(r.answer=='yes' for r in sample_order(rows,42,1,1000))>800
+
+
+def test_versioned_experiment_requires_holdout_and_correct_task(dataset):
+    from training.prepare_experiment import prepare
+    manifest,root=dataset
+    dependencies={k:'1.0.0' for k in ['torch','transformers','peft','safetensors','Pillow']}
+    result=prepare('optical-v5',manifest,root,dependencies,'a'*40,'synthetic test license')
+    assert result['experiment']['steps']==4 and result['experiment']['precision']=='float16'
+    assert not result['training_executed'] and not result['approved']
+    with pytest.raises(ValueError,match='Task'):
+        prepare('cdvqa-v2',manifest,root,dependencies,'a'*40,'synthetic')
+    manifest['records']=manifest['records'][:2]
+    with pytest.raises(ValueError,match='test split'):
+        prepare('optical-v5',manifest,root,dependencies,'a'*40,'synthetic')
 
 def test_invalid_predictions_count_as_incorrect(dataset):
     m,_=dataset;r=score(Manifest.model_validate(m).records,{'train':'maybe','validation':'yes'})
