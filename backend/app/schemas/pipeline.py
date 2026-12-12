@@ -80,7 +80,7 @@ class OutputArtifact(Contract):
     relative_path: str
     sha256: str
     file_bytes: int
-    metadata: RasterMetadata
+    metadata: RasterMetadata | None = None
 
 
 class OutputManifest(Contract):
