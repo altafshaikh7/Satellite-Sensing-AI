@@ -393,3 +393,26 @@ See ANALYSIS_UX_VERIFICATION_20261127.md for exact commands, screenshots and del
 ### Test the private CD-V1 installation
 
 Run scripts/start-local.ps1 from the repository. Choose Change Detection. Use .cache/phase-o/second-window/before.tif and after.tif in order, or select previously authorized images with the same native RGB512 contract. Wait for both previews, click Analyze Changes, and switch between mask and overlay. The TIFF retains the input grid. Reopen the analysis from Results to download the artifacts again. An unavailable model requires operator review and provisioning, never a fallback. See [CD-V1 verification](CD_V1_INTEGRATION_VERIFICATION.md).
+
+### Phase P operator retest
+
+Use PowerShell at the project root. Start one server. CPU is the default.
+
+```powershell
+& .\scripts\start-local.ps1 -Device cpu
+```
+
+Stop it with Ctrl+C before starting the separately provisioned GPU environment.
+
+```powershell
+& .\scripts\start-local.ps1 -Device cuda
+```
+
+Use the browser opened by the launcher. The one-time launch link is private. Check Models for approved availability. On this installation, private fixtures are under .cache. Do not publish them.
+
+1. Optical Analysis, upload phase-o/second-window/before.tif. Ask "Is there vegetation in the image?" and click Analyze Image. Check the actual answer and execution device.
+2. Change VQA, reuse that BEFORE and add phase-o/second-window/after.tif as AFTER. Ask "Have the areas of buildings changed in the first image?" and click Analyze Changes. The answer can be a false positive.
+3. Change Detection, select the same ordered pair or phase-p/large/before.tif and after.tif. Click Analyze Changes. Switch overlay and mask, inspect counts, download the GeoTIFF and reopen the saved result. Each dimension must be 512 through 896. Use dated, co-registered uint8 optical RGB with identity scaling.
+4. SAR Analysis, upload phase-p/sar_sample_a.tif or sar_sample_b.tif. Ask "What is the primary scene category in this SAR image?" and click Analyze SAR Image. Reuse the selected image for "Is this a forest?" Check history and download the JSON report. The example inputs are private holdout conversions. Never invent tags for unknown data. See SAR_V1_INTEGRATION_VERIFICATION.md.
+
+Missing private resources, incompatible dependencies or approvals must block execution. For unavailable CUDA or device memory errors, stop the GPU server and explicitly relaunch on CPU. Large artifact verification and cold workers can take time. Check existing analysis status before resubmitting.
