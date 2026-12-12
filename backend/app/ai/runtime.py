@@ -3,6 +3,7 @@ from datetime import datetime,timezone
 import hashlib
 from pathlib import Path
 import platform
+import os
 import time
 from types import MappingProxyType
 from typing import Protocol
@@ -34,7 +35,8 @@ def adapter_catalog(approval):
     from .smolvlm import SmolVLMAdapter
     from .lora import SmolVLMLoraAdapter
     from .change import CDV1Adapter
-    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter,'smolvlm_lora_cpu_v1':SmolVLMLoraAdapter,'siamese_unet_cd_v1':CDV1Adapter})
+    from .sar import SARAdapter
+    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter,'smolvlm_lora_cpu_v1':SmolVLMLoraAdapter,'siamese_unet_cd_v1':CDV1Adapter,'sar_lora_v1':SARAdapter})
 
 
 def check_request(request,card,digest_value):
@@ -48,12 +50,34 @@ def invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest, d
     """Internal reviewed-code seam; not deserializable or exposed by job requests."""
     started=datetime.now(timezone.utc)
     try:
+        device=os.environ.get('SATQUERY_DEVICE','cpu')
+        if device not in ('cpu','cuda'):
+            raise PipelineError('MODEL_DEVICE','Invalid operator device.')
+        if device=='cuda':
+            import torch
+            if not torch.cuda.is_available() or card.adapter_id not in ('smolvlm_lora_cpu_v1','siamese_unet_cd_v1','sar_lora_v1'):
+                raise PipelineError('MODEL_DEVICE','CUDA unavailable for this adapter. Relaunch in CPU mode.')
+            torch.cuda.reset_peak_memory_stats()
+        loaded=time.perf_counter()
         adapter.load(card,directory)
+        if device=='cuda':
+            adapter.model.to(device)
+            adapter.environment['device']=device
+            torch.cuda.synchronize()
+        if hasattr(adapter,'environment'):
+            adapter.environment['runtime_load_seconds']=str(time.perf_counter()-loaded)
         raw=adapter.infer(request,arrays)
+        if device=='cuda':
+            torch.cuda.synchronize()
+            adapter.environment['peak_cuda_allocated_bytes']=str(torch.cuda.max_memory_allocated())
         artifacts=[];masks=None;report=None
         if card.adapter_id=='siamese_unet_cd_v1':
             if output is None:raise PipelineError('OUTPUT_VALIDATION','CD-V1 requires a managed artifact directory.')
             artifacts,masks,report=adapter.write_artifacts(output,arrays,max_bytes)
+    except RuntimeError as exc:
+        if 'out of memory' in str(exc).lower():
+            raise PipelineError('MODEL_MEMORY','Device memory exhausted. Retry in CPU mode.') from exc
+        raise
     finally:
         adapter.close()
     provenance=InferenceProvenance(model_id=card.model_id,model_version=card.version,model_digest=model_digest,
@@ -79,6 +103,8 @@ def execute_inference(job,payload):
     directory=inside(root,root/'models'/token)
     if Path(bundle['directory'])!=directory:raise PipelineError('UNSAFE_PATH','Model directory is not the registered managed location.')
     budgets=Budgets.model_validate(payload['budgets'])
+    if os.environ.get('SATQUERY_DEVICE')=='cuda' and budgets.concurrency!=1:
+        raise PipelineError('MODEL_RESOURCE_LIMIT','CUDA requires one worker slot.')
     deadline=payload['coordination']['deadline']
     inspect_artifacts(card,directory,deadline=deadline)
     if card.runtime.requires_hard_isolation:raise PipelineError('ISOLATION_REQUIRED','Model requires unavailable hard OS isolation.')
