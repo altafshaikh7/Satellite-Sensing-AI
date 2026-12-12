@@ -1630,3 +1630,58 @@ Verified the paired CD-V1 adapter, safe export, registry, native optical preproc
 The final browser sequence passed eight jobs on a fresh pair in .cache/three-model-1797051105916. Earlier eight jobs and the failed missing-Origin assertion remain in .cache/three-model-1797050732196. Corrected authenticated reversal and anonymous rejection checks passed. Two concurrent real jobs with controlled invalid strips verified counts and cross-user denial. Final pytest via the project interpreter passed 515 with zero failures/skips and two expected warnings. TypeScript, build, pip check, 95 responsive checks and five-module UX passed. See docs/CD_V1_INTEGRATION_VERIFICATION.md and docs/THREE_MODEL_END_TO_END_VERIFICATION.md for commands, R06/R09–R16/R18 evidence and limitations. All R01–R18 criteria unchanged.
 
 The private publication ledger is .cache/phase-o/commits.json. Check .cache/phase-o/delivery.json and compare Git HEAD to origin/main for the post-documentation push receipt. Preserve the existing operator registration and stored results. A future SAR integration requires separate authorization.
+
+
+## Phase P — 2026-12-12
+
+IN_PROGRESS. Recovered clean 931dee2 and all four Phase O receipts. Checked the existing launcher, model cards, private SAR release, preprocessing and separate CUDA environment. Next verify bounded tiling, explicit device selection, private SAR loader and actual browser execution. Preserve all earlier results.
+
+### Phase P private runtime checkpoint
+
+IN_PROGRESS on main after 931dee2. Both interpreters ran .cache/phase-p/probe.py with cpu and cuda respectively (exit 0, cpu1.log and cuda1.log). Both matched release generations on two byte-preserving TIFF conversions. Annual crop correct, forest misclassified as herbaceous vegetation. Private export and local import-model succeeded with contract fccb7ae21d4eb6ecc4ce8567b6306c46b68b7740cede3d39e842e308fec732c8. Do not reimport. Application changes cover ai/sar.py, sar_export, preprocessing, registry, runtime, change, lora, service, start-local, analysis, change-result and three-model-smoke. Typecheck and build returned 0. pytest tests/test_sar_integration.py tests/test_change_integration.py returned 0 with 36 passes. Inspect .cache/four-model-*/evidence.json and .cache/phase-p/reg1.log next. CPU browser, complete GPU workflows, regressions, final docs and individual Git delivery pending. No calibration or redistribution approval.
+
+### Phase P switching checkpoint
+
+IN_PROGRESS. Private .cache/four-model-cuda-1797052417822/evidence.json records the eight requested switches with six uploads and correct CUDA device, adapter and source identities. .cache/phase-p/check.py verified both downloaded grids, hashes and overlay blends. .cache/phase-p/tiles.py passed the CPU overlap, repeat and missing-tile checks. From apps/web, node browser-smoke.mjs and node analysis-ux-smoke.mjs both exited 0 (95 viewport checks and five modules). Both environments passed pip check. Additional SAR refusal tests brought the dedicated file to 26 passes. Git fetch returned 0, divergence 0/0 before new commits. Resume from the actual evidence files. Check remaining CUDA reports, build with the added sensor readout, run CPU browser and final pytest, then review and publish safe files.
+
+### December 12 recovery after CUDA verification
+
+CUDA evidence .cache/four-model-cuda-1797052417822/evidence.json ended PASS with 10 real jobs, six artifact downloads, 13 routes and no page or HTTP errors. .cache/phase-p/reg2.xml records 546 passed, zero failures, errors or skips in 437.55 s. TypeScript and production build passed with the final sensor readout. Final responsive and isolated UX runs exited 0 in .cache/browser-1797057160503 and .cache/analysis-ux-1797057204916. First 12 single-file commits end at 3c0294c3b. Check .cache/four-model-cpu-1797057134238/evidence.json for the ongoing CPU sequence. Keep .cache/phase-p/commits.json as the private publication ledger.
+
+### Final Phase O/P verification - 2026-12-12 (supersedes interim checkpoints)
+
+VERIFIED for private application execution only. Scientific validation remains PARTIAL. Four trained specialists integrated and tested on both devices: Optical V4, CDVQA V1, CD-V1 and SAR-V1. Fusion remains unavailable and outside scope. No retraining or original weight changes.
+
+The CPU run `.cache/four-model-cpu-1797057134238/evidence.json` ended PASS (12 jobs); CUDA `.cache/four-model-cuda-1797052417822/evidence.json` ended PASS (10). Each checked 13 routes, history and reports, six downloads and reversed chronology refusal with no recorded HTTP or page errors. CPU additionally verified two follow-ups reusing the SAR upload and tiled history with anonymous access denied (401). `.venv/Scripts/python.exe .cache/phase-p/verify_runs.py` checked job identities, devices, matching questions, model and preprocessing hashes. CUDA ran before the final sensor readout and planner I/O optimization. Final CPU and responsive checks used the updated build.
+
+Final regression: 546 passed, 0 failed/errors/skipped, two warnings (duplicate ZIP fixture and missing georeferencing), 437.55 s. Both pip checks, TypeScript, production build, 95 responsive checks and five analysis UX workflows passed. See [four-model evidence](docs/FOUR_MODEL_END_TO_END_VERIFICATION.md) for commands and raw outputs. No GPU exhaustion or parallel load claim. Optical invented location and extent; temporal VQA has false positives and unusable text; SAR misclassified forest; binary masks differ slightly between devices. Independent holdouts, reference masks, calibration, transfer evaluation and SECOND rights remain unresolved. No public model or dataset distribution.
+
+Publication base: `931dee22dd260aa0a8c52bc553c772c2ad3e6c18`. Use the ignored `.cache/phase-p/commits.json` and `publication.md` for per-file history and `delivery.json` for post-push verification. If interrupted, fetch origin and check `git rev-list --left-right --count HEAD...origin/main` before any retry. Do not repeat import or training.
+
+Phase O/P file inventory:
+
+- `backend/app/ai/sar.py`
+- `backend/app/ai/sar_export.py`
+- `backend/app/ai/preprocessing.py`
+- `backend/app/ai/registry.py`
+- `backend/app/ai/lora.py`
+- `backend/app/ai/change.py`
+- `backend/app/ai/runtime.py`
+- `backend/app/service.py`
+- `scripts/start-local.ps1`
+- `tests/test_change_integration.py`
+- `tests/test_sar_integration.py`
+- `apps/web/components/change-result.tsx`
+- `apps/web/features/analysis.tsx`
+- `apps/web/three-model-smoke.mjs`
+- `docs/ARCHITECTURE.md`
+- `docs/CD_V1_INTEGRATION_VERIFICATION.md`
+- `docs/THREE_MODEL_END_TO_END_VERIFICATION.md`
+- `docs/LOCAL_APPLICATION.md`
+- `docs/MODEL_INTEGRATION.md`
+- `docs/ISRO_REQUIREMENTS.md`
+- `docs/SAR_V1_INTEGRATION_VERIFICATION.md`
+- `docs/FOUR_MODEL_END_TO_END_VERIFICATION.md`
+- `README.md`
+- `docs/EXECUTION_RESUME_STATE.md`
+- `PROJECT_PROGRESS.md`
