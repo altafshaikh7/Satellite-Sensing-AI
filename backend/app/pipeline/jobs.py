@@ -86,7 +86,8 @@ class JobExecutor:
                 s.load(image_id, deadline=deadline)  # Integrity after native code returns.
             artifacts = []
             for output in result['artifacts']:
-                if output['name'] not in ('raster.tif','first.tif','second.tif'):
+                allowed=('change-mask.tif','change-mask.png','change-overlay.png') if job.operation=='infer' and job.inference.model_id=='satquery-cd-v1' else ('raster.tif','first.tif','second.tif')
+                if output['name'] not in allowed or (not output['name'].endswith('.png') and output.get('metadata') is None):
                     raise PipelineError('OUTPUT_VALIDATION', 'Unexpected worker artifact name.')
                 path = inside(s.root, work/output['name'])
                 if digest(path, s.budgets.max_output_bytes, deadline) != (output['sha256'], output['file_bytes']):
@@ -107,7 +108,14 @@ class JobExecutor:
                 from pathlib import Path
                 inspect_artifacts(card,Path(bundle['directory']),deadline=deadline)
                 predicted=ValidatedPrediction.model_validate(result['prediction'])
-                record.prediction=validate_prediction(predicted.prediction,job.inference,card,approval,prepare_inputs(card,manifests),predicted.provenance)
+                prepared=prepare_inputs(card,manifests);verified_masks=None
+                if card.adapter_id=='siamese_unet_cd_v1':
+                    from backend.app.ai.change import verify_change_artifacts
+                    if {o['name'] for o in result['artifacts']}!={'change-mask.tif','change-mask.png','change-overlay.png'} or len(result['artifacts'])!=3 or predicted.prediction.change is None:
+                        raise PipelineError('OUTPUT_VALIDATION','Incomplete CD-V1 artifact inventory.')
+                    verified_masks,statistics=verify_change_artifacts(work,predicted.prediction.change.mask_artifact_id,prepared[0],s.budgets.max_output_bytes)
+                    if statistics!=result['report'].get('statistics'):raise PipelineError('OUTPUT_INTEGRITY','Reported statistics differ from actual mask.')
+                record.prediction=validate_prediction(predicted.prediction,job.inference,card,approval,prepared,predicted.provenance,verified_masks=verified_masks)
             record.outputs = artifacts
             record.validation = result['report']
             record.status, record.success = 'VERIFIED', True
