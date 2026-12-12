@@ -319,3 +319,8 @@ CDVQA browser answers, plus two real GeoTIFF Optical answers through the normal 
 No prompts, processor configuration, checkpoint weights or model-generated text were changed.
 The full 484-test regression passed. Raw hallucinations and synthetic-pair limitations remain
 explicit. See ANALYSIS_UX_VERIFICATION_20261127.md for provenance and exact artifacts.
+
+
+### CD-V1 private integration, December 2026
+
+The third registered model satquery-cd-v1 1.0.0 uses the siamese_unet_cd_v1 adapter for change_detection only. The private source-to-safetensors handoff and CPU verification are described in [CD-V1 integration](CD_V1_INTEGRATION_VERIFICATION.md). Neither the SAR-V1 release nor fusion is enabled. The authenticated CPU runtime is separate from the offline CUDA experiments. No public distribution approval is implied.
