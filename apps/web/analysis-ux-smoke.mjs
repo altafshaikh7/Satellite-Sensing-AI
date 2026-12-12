@@ -32,7 +32,9 @@ try{
   await page.goto(base+'/analysis/'+route+'/');await expect(page.getByLabel('Select analysis model')).toHaveValue(route);await expect(page.locator('.image-slot')).toHaveCount(slots.length);
   for(const slot of slots)await expect(page.getByLabel('Upload '+slot,{exact:true})).toBeVisible();
   await expect(page.getByRole('button',{name:action,exact:true})).toBeDisabled();await expect(page.getByText('AI model unavailable',{exact:true})).toBeVisible();
-  await page.getByLabel('Analysis request',{exact:true}).fill('Inspect this satellite input');await expect(page.getByRole('button',{name:action,exact:true})).toBeDisabled();
+  if(route==='change-detection')await expect(page.locator('.analysis-question textarea')).toHaveCount(0);
+  else await page.getByLabel('Analysis request',{exact:true}).fill('Inspect this satellite input');
+  await expect(page.getByRole('button',{name:action,exact:true})).toBeDisabled();
   await expect(page.getByRole('button',{name:'Review workflow',exact:true})).toHaveCount(0);await expect(page.locator('.analysis-advanced')).not.toHaveAttribute('open');
   // Preserve non-AI tools in every module, even when the specialist is unavailable.
   await page.locator('.image-slot').first().getByRole('button',{name:'Choose Existing Image',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:/kept-software-fixture/}).click();await expect(page.locator('.analysis-preview img')).toHaveCount(1,{timeout:60000});
