@@ -17,6 +17,9 @@ def prepare_inputs(card, manifests):
     manifests=[InputManifest.model_validate(m) for m in manifests]
     if len(manifests)!=len(card.inputs):raise PipelineError('INPUT_COUNT','Model requires its declared single/pair layout.')
     if len({m.image_id for m in manifests})!=len(manifests):raise PipelineError('INPUT_COUNT','Pairs require distinct input references.')
+    if card.adapter_id=='sar_lora_v1':
+        from .sar import prepare_sar
+        return [prepare_sar(manifests[0])]
     if card.adapter_id=='siamese_unet_cd_v1':
         from .change import prepare_change_inputs
         return prepare_change_inputs(card,manifests)
