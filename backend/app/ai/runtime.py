@@ -33,7 +33,8 @@ def adapter_catalog(approval):
     if not approval.adapter_runtime_verified:return ADAPTERS
     from .smolvlm import SmolVLMAdapter
     from .lora import SmolVLMLoraAdapter
-    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter,'smolvlm_lora_cpu_v1':SmolVLMLoraAdapter})
+    from .change import CDV1Adapter
+    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter,'smolvlm_lora_cpu_v1':SmolVLMLoraAdapter,'siamese_unet_cd_v1':CDV1Adapter})
 
 
 def check_request(request,card,digest_value):
@@ -43,12 +44,16 @@ def check_request(request,card,digest_value):
     if request.preprocessing_version!=card.preprocessing_version:raise PipelineError('PREPROCESSING_VERSION','Requested preprocessing version differs from the model contract.')
 
 
-def invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest, directory):
+def invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest, directory, *, output=None, max_bytes=None):
     """Internal reviewed-code seam; not deserializable or exposed by job requests."""
     started=datetime.now(timezone.utc)
     try:
         adapter.load(card,directory)
         raw=adapter.infer(request,arrays)
+        artifacts=[];masks=None;report=None
+        if card.adapter_id=='siamese_unet_cd_v1':
+            if output is None:raise PipelineError('OUTPUT_VALIDATION','CD-V1 requires a managed artifact directory.')
+            artifacts,masks,report=adapter.write_artifacts(output,arrays,max_bytes)
     finally:
         adapter.close()
     provenance=InferenceProvenance(model_id=card.model_id,model_version=card.version,model_digest=model_digest,
@@ -57,7 +62,8 @@ def invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest, d
         started_at=started,completed_at=datetime.now(timezone.utc),adapter_id=card.adapter_id,
         execution_environment={'python':platform.python_version(),'device':card.runtime.device,
                                **getattr(adapter,'environment',{})})
-    return validate_prediction(raw,request,card,approval,prepared,provenance)
+    prediction=validate_prediction(raw,request,card,approval,prepared,provenance,verified_masks=masks)
+    return (prediction,artifacts,report) if output is not None else prediction
 
 
 def execute_inference(job,payload):
@@ -92,10 +98,11 @@ def execute_inference(job,payload):
     reasons=availability(card,approval,catalog=catalog)
     if reasons:raise PipelineError('MODEL_UNAVAILABLE',' '.join(reasons))
     arrays=[read_prepared(path,recipe,limits=budgets.raster,registry=registry) for path,recipe in zip(payload['paths'],prepared,strict=True)]
-    prediction=invoke_adapter(catalog[card.adapter_id](),request,card,approval,arrays,prepared,model_digest,directory)
+    prediction,artifacts,report=invoke_adapter(catalog[card.adapter_id](),request,card,approval,arrays,prepared,model_digest,directory,
+        output=inside(root,Path(payload['output'])),max_bytes=budgets.max_output_bytes)
     inspect_artifacts(card,directory,deadline=deadline)
     for manifest,path in zip(manifests,payload['paths'],strict=True):
         if digest(Path(path),budgets.max_input_bytes,deadline)!=(manifest.sha256,manifest.file_bytes):raise PipelineError('INPUT_INTEGRITY','Input changed during inference.')
-    return {'artifacts':[],'prediction':prediction.model_dump(mode='json'),
+    return {'artifacts':artifacts,'prediction':prediction.model_dump(mode='json'),
             'report':{'operation':'infer','model_digest':model_digest,'preprocessing_version':card.preprocessing_version,
-                      'structure_validated':True,'semantic_accuracy_verified':False}}
+                      'structure_validated':True,'semantic_accuracy_verified':False,**(report or {})}}
