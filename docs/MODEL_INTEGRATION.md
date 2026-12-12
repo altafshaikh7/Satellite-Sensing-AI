@@ -324,3 +324,7 @@ explicit. See ANALYSIS_UX_VERIFICATION_20261127.md for provenance and exact arti
 ### CD-V1 private integration, December 2026
 
 The third registered model satquery-cd-v1 1.0.0 uses the siamese_unet_cd_v1 adapter for change_detection only. The private source-to-safetensors handoff and CPU verification are described in [CD-V1 integration](CD_V1_INTEGRATION_VERIFICATION.md). Neither the SAR-V1 release nor fusion is enabled. The authenticated CPU runtime is separate from the offline CUDA experiments. No public distribution approval is implied.
+
+### December 2026 extension
+
+The reviewed SAR-V1 specialist is documented in [SAR verification](SAR_V1_INTEGRATION_VERIFICATION.md). Use the signed local importer and explicit SAR analysis task. Registry and worker checks remain mandatory. Do not infer installed availability from this source tree. The operator launcher supports an isolated CUDA runtime and bounded CD-V1 tiling. See [four-model evidence](FOUR_MODEL_END_TO_END_VERIFICATION.md) for the test matrix and [CD verification](CD_V1_INTEGRATION_VERIFICATION.md) for limits. Earlier CPU-only and exact-size descriptions apply to the original cards. The operator launcher extends them without mutating signed records.
