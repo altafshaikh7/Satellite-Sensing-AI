@@ -124,3 +124,18 @@ def test_questionless_segmentation_and_runtime_gate(change_card):
     assert ADAPTER_ID not in adapter_catalog(approval)
     assert ADAPTER_ID in adapter_catalog(approval.model_copy(update={'adapter_runtime_verified':True}))
     with pytest.raises(PipelineError):validate_card(change_card.model_copy(update={'model_id':'wrong_model'}))
+
+
+@pytest.mark.parametrize('width',[511,513,801,896,897])
+def test_bounded_tiling_opt_in(monkeypatch,tmp_path,change_card,width):
+    monkeypatch.setenv('SATQUERY_CD_TILING','1')
+    pair=make_pair(tmp_path,width=width,nodata=True)
+    manifests=[m for _,m in pair]
+    if width<512 or width>896:
+        with pytest.raises(PipelineError,match='896'):
+            prepare_change_inputs(change_card,manifests)
+        return
+    recipes=prepare_change_inputs(change_card,manifests)
+    assert recipes[0]['width']==width and recipes[1]['tiling']['blend']=='mean logits'
+    a=read_prepared(pair[0][0],recipes[0])
+    assert a.values.shape==(3,512,width) and not a.valid_mask[:,:10].any()
