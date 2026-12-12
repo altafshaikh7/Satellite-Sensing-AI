@@ -17,6 +17,9 @@ def prepare_inputs(card, manifests):
     manifests=[InputManifest.model_validate(m) for m in manifests]
     if len(manifests)!=len(card.inputs):raise PipelineError('INPUT_COUNT','Model requires its declared single/pair layout.')
     if len({m.image_id for m in manifests})!=len(manifests):raise PipelineError('INPUT_COUNT','Pairs require distinct input references.')
+    if card.adapter_id=='siamese_unet_cd_v1':
+        from .change import prepare_change_inputs
+        return prepare_change_inputs(card,manifests)
     if card.adapter_id=='smolvlm_lora_cpu_v1':
         from .optical import recipe_for
         prepared=[recipe_for(m,s.role) for m,s in zip(manifests,card.inputs,strict=True)]
@@ -102,8 +105,12 @@ def read_prepared(path, recipe, *, limits=None, registry=None):
     if not valid.all() and recipe['nodata_policy']=='reject':raise PipelineError('INPUT_NODATA','Model contract rejects masked/nodata pixels.')
     params=recipe['scaling']
     values=chunk.data.astype('float32')
-    for index in range(count):
-        values[index]=(values[index]*params['scale'][index]+params['offset'][index]-params['mean'][index])/params['std'][index]
+    if params.get('operation')=='cdv1_float32_div255':
+        # Match training division exactly, rather than reciprocal multiplication.
+        values /= 255
+    else:
+        for index in range(count):
+            values[index]=(values[index]*params['scale'][index]+params['offset'][index]-params['mean'][index])/params['std'][index]
     if not np.isfinite(values[valid]).all():raise PipelineError('PREPROCESSING_VALUES','Nonfinite normalized valid samples.')
     values[~valid]=0
     return PreparedArray(values,valid,recipe)
