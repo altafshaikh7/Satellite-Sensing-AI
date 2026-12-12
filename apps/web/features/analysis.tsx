@@ -7,6 +7,7 @@ import {AutoPreview} from '../components/auto-preview';
 import {Dialog} from '../components/dialog';
 import {PageHeader,JsonDetails} from '../components/ui';
 import {MetadataPanel} from './workspace';
+import {ChangeResult} from '../components/change-result';
 import {AnalysisResult} from '../components/results';
 import type {Asset,Plan,Result} from '../lib/types';
 import './analysis.css';
@@ -14,7 +15,7 @@ import './analysis.css';
 export const MODULES={
  optical:{title:'Optical Analysis',model:'Optical V4',modelId:'satquery_optical_v4',task:'vqa',slots:['Satellite image'],modalities:['optical'],action:'Analyze Image',prompt:'Is there vegetation in this satellite image?'},
  'change-vqa':{title:'Change VQA (CDVQA)',model:'CDVQA V1',modelId:'satquery_cdvqa_v1',task:'change_vqa',slots:['BEFORE image','AFTER image'],modalities:['optical','optical'],action:'Analyze Changes',prompt:'What changed between these two images?'},
- 'change-detection':{title:'Change Detection',model:'Change detection specialist',modelId:'',task:'change_detection',slots:['BEFORE image','AFTER image'],modalities:['optical','optical'],action:'Analyze Changes',prompt:'Describe the change analysis you need.'},
+ 'change-detection':{title:'Change Detection',model:'CD-V1',modelId:'satquery-cd-v1',task:'change_detection',slots:['BEFORE image','AFTER image'],modalities:['optical','optical'],action:'Analyze Changes',prompt:'Describe the change analysis you need.'},
  sar:{title:'SAR Analysis',model:'SAR specialist',modelId:'',task:'sar_interpretation',slots:['SAR image'],modalities:['sar'],action:'Analyze SAR Image',prompt:'What would you like to inspect in this SAR image?'},
  fusion:{title:'Optical–SAR Fusion',model:'Optical–SAR specialist',modelId:'',task:'optical_sar',slots:['Optical image','SAR image'],modalities:['optical','sar'],action:'Analyze Fusion',prompt:'What would you like to learn from both sensors?'}
 } as const;
@@ -23,7 +24,7 @@ const filename=(a:Asset)=>a.display_name||a.original_filename_untrusted;
 function friendly(message:string){return message.replace(/^[A-Z_]+\s*[—:]\s*/,'')}
 
 export default function Analysis({module}:{module:Module}){
- const config=MODULES[module],s=useSession();
+ const config=MODULES[module],s=useSession(),segmentation=module==='change-detection';
  const [ids,setIds]=useState<string[]>(()=>config.slots.map(()=>'')),[question,setQuestion]=useState(''),[chooser,setChooser]=useState<number|null>(null),[search,setSearch]=useState('');
  const [plan,setPlan]=useState<Plan|null>(null),[trace,setTrace]=useState<Result|null>(null),[error,setError]=useState(''),[status,setStatus]=useState(''),[running,setRunning]=useState(false),[analysisId,setAnalysisId]=useState(''),[toolIndex,setToolIndex]=useState(0);
  const [recovery,setRecovery]=useState<{planId:string;analysisId?:string}|null>(null);
@@ -43,10 +44,10 @@ export default function Analysis({module}:{module:Module}){
  const timer=setInterval(()=>{s.api('/analyses/'+analysisId,{signal:c.signal}).then(r=>r.json()).then(value=>{if(!c.signal.aborted&&mounted.current&&version===requestVersion.current)setStatus(value.steps.map((step:Result['steps'][number])=>step.job.lifecycle).join(', '))}).catch(()=>{})},1500);
  return()=>{clearInterval(timer);c.abort()};},[analysisId,running,s.api]);
  async function execute(operation?:string){
-  if(gate.current||recovery||s.busy||(!operation&&(!available||!valid||!question.trim())))return;
+  if(gate.current||recovery||s.busy||(!operation&&(!available||!valid||(!segmentation&&!question.trim()))))return;
   gate.current=true;reset();const version=requestVersion.current;setRunning(true);setStatus('Checking inputs and model readiness…');
   try{
-   const payload=operation?{operation,image_ids:operation==='align'?ids:[ids[toolIndex]],...(operation==='align'?{workflow:module==='fusion'?'optical_sar':'bitemporal'}:{})}:{task:config.task,image_ids:ids,question,answer_kind:'free_text'};
+   const payload=operation?{operation,image_ids:operation==='align'?ids:[ids[toolIndex]],...(operation==='align'?{workflow:module==='fusion'?'optical_sar':'bitemporal'}:{})}:{task:config.task,image_ids:ids,question:segmentation?null:question,answer_kind:'free_text'};
    const p:Plan=await(await s.api(operation?'/operations/plan':'/plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})).json();
    if(!mounted.current||version!==requestVersion.current)return;
    setPlan(p);
@@ -75,10 +76,10 @@ export default function Analysis({module}:{module:Module}){
  }
  async function resume(){if(!recovery||gate.current)return;gate.current=true;setRunning(true);setError('');try{await finish(recovery,requestVersion.current)}catch(e){setError(e instanceof Error?friendly(e.message):'Result unavailable. Try again.')}finally{gate.current=false;if(mounted.current)setRunning(false)}}
  const prediction=trace?.steps[0]?.result?.prediction;
- const answer=prediction?.prediction as {answer?:string}|undefined;
+ const answer=segmentation?undefined:prediction?.prediction as {answer?:string}|undefined;
  const displayQuestion=typeof prediction?.question==='string'?prediction.question:question;
  const existing=s.assets.filter(a=>!ids.includes(a.image_id)&&filename(a).toLowerCase().includes(search.toLowerCase()));
- return <div className="focused-analysis"><PageHeader title={config.title} description="Choose your imagery, ask a question and inspect the result."/>
+ return <div className="focused-analysis"><PageHeader title={config.title} description={segmentation?"Choose an aligned optical RGB512 pair and inspect predicted change.":"Choose your imagery, ask a question and inspect the result."}/>
  <div className="analysis-model-row"><label>Selected model<select aria-label="Select analysis model" value={module} disabled={frozen||s.busy} onChange={e=>window.location.assign('/analysis/'+e.target.value+'/')}>{Object.entries(MODULES).map(([id,v])=><option key={id} value={id}>{v.title}</option>)}</select></label><div><strong>{config.model}</strong><p>{available?'Available · local inference':s.starting?'Checking model readiness…':'AI model unavailable'}</p></div><Link href="/">All analysis models</Link></div>
  {!available&&<p className="notice">No approved AI specialist is available for this module. You can upload and inspect imagery, and use the scientific tools below. No AI answer will be generated.</p>}
  <div className={'analysis-images '+(ids.length===2?'paired':'')}>
@@ -86,11 +87,11 @@ export default function Analysis({module}:{module:Module}){
  <div className="actions"><button className="secondary" disabled={!s.connected||frozen||s.busy} onClick={()=>{setSearch('');setChooser(i)}}>{sources[i]?'Replace with Existing Image':'Choose Existing Image'}</button>{sources[i]&&<details><summary>Upload replacement</summary><FileDropzone disabled={frozen} label={'Replace '+label} onUploaded={asset=>choose(i,asset.image_id)}/></details>}</div></section>)}
  </div>
  {mismatch&&<p role="alert" className="error">The selected image modality does not match its input slot. Choose the required optical or SAR image.</p>}
- <section className="panel analysis-question"><h2>{ids.length===1?'Ask a question about this image':'Ask about both images'}</h2><label htmlFor="analysis-question">{available?'Your question':'Analysis request'}</label><textarea id="analysis-question" value={question} placeholder={config.prompt} disabled={frozen||s.busy} maxLength={4096} onChange={e=>{reset();setQuestion(e.target.value)}}/>
- <div className="actions"><button className="primary-analyze" disabled={!s.connected||!available||!valid||!question.trim()||frozen||s.busy} onClick={()=>void execute()}>{running?'Analyzing…':config.action}</button>{frozen&&analysisId&&<button className="secondary" onClick={()=>{void s.api('/analyses/'+analysisId+'/cancel',{method:'POST'}).then(()=>setStatus('Cancellation requested; waiting for worker acknowledgement…')).catch(e=>setError(friendly(e.message)))}}>Cancel analysis</button>}</div>
+ <section className="panel analysis-question"><h2>{segmentation?'Analyze aligned imagery':ids.length===1?'Ask a question about this image':'Ask about both images'}</h2>{!segmentation&&<><label htmlFor="analysis-question">{available?'Your question':'Analysis request'}</label><textarea id="analysis-question" value={question} placeholder={config.prompt} disabled={frozen||s.busy} maxLength={4096} onChange={e=>{reset();setQuestion(e.target.value)}}/></>}{segmentation&&<p>Two native 512 × 512 uint8 optical RGB images with matching grids and ordered acquisition dates are required. No question is needed.</p>}
+ <div className="actions"><button className="primary-analyze" disabled={!s.connected||!available||!valid||(!segmentation&&!question.trim())||frozen||s.busy} onClick={()=>void execute()}>{running?'Analyzing…':config.action}</button>{frozen&&analysisId&&<button className="secondary" onClick={()=>{void s.api('/analyses/'+analysisId+'/cancel',{method:'POST'}).then(()=>setStatus('Cancellation requested; waiting for worker acknowledgement…')).catch(e=>setError(friendly(e.message)))}}>Cancel analysis</button>}</div>
  {recovery&&!running&&<button className="secondary" onClick={()=>void resume()}>Resume / refresh existing analysis</button>}{status&&<p role="status" aria-live="polite">{status}</p>}{error&&<div role="alert" className="error">{friendly(error)}</div>}
  </section>
- <section className="panel analysis-answer" aria-label="Analysis result"><h2>{answer?'AI answer':'Your result'}</h2>{answer?<div data-testid="model-answer"><p><strong>Your question:</strong> {displayQuestion}</p><p className="model-answer">{answer.answer}</p><p><strong>{config.model}</strong> · Answer for the {ids.length===1?'image':'ordered images'} above</p><p className="notice">Research model output. Location, area and change claims may be wrong; no calibrated confidence, verified masks or spatial annotations are produced.</p></div>:<p>{running?'Your result will appear here when processing finishes.':trace?.steps.some(step=>step.result?.success)?'Scientific processing completed. Open Advanced Details below to inspect the measured outputs and metadata.':!available?'AI analysis is unavailable. Scientific tools remain available in Advanced Details.':'Select the required imagery and submit a question to view its answer here.'}</p>}{trace&&<button className="secondary" onClick={()=>s.action(async()=>download(await s.api('/analyses/'+trace.analysis_id+'/report'),'satquery-analysis.json'))}>Download report</button>}</section>
+ <section className="panel analysis-answer" aria-label="Analysis result"><h2>{answer?'AI answer':'Your result'}</h2>{segmentation&&trace&&prediction?<ChangeResult trace={trace}/>:answer?<div data-testid="model-answer"><p><strong>Your question:</strong> {displayQuestion}</p><p className="model-answer">{answer.answer}</p><p><strong>{config.model}</strong> · Answer for the {ids.length===1?'image':'ordered images'} above</p><p className="notice">Research model output. Location, area and change claims may be wrong; no calibrated confidence, verified masks or spatial annotations are produced.</p></div>:<p>{running?'Your result will appear here when processing finishes.':trace?.steps.some(step=>step.result?.success)?'Scientific processing completed. Open Advanced Details below to inspect the measured outputs and metadata.':!available?'AI analysis is unavailable. Scientific tools remain available in Advanced Details.':segmentation?'Select both images and click Analyze Changes to view the prediction.':'Select the required imagery and submit a question to view its answer here.'}</p>}{trace&&<button className="secondary" onClick={()=>s.action(async()=>download(await s.api('/analyses/'+trace.analysis_id+'/report'),'satquery-analysis.json'))}>Download report</button>}</section>
  <details className="panel analysis-advanced"><summary>Advanced Details & Scientific Tools</summary><p>Previews are display images, not calibrated measurements. Paired inference still requires valid ordered dates and compatible geospatial grids.</p>
  <div className="actions"><label>Tool input<select value={toolIndex} onChange={e=>setToolIndex(Number(e.target.value))}>{config.slots.map((slot,i)=><option key={slot} value={i}>{slot}</option>)}</select></label>{['inspect','statistics','ndvi','ndwi'].map(op=><button className="secondary" key={op} disabled={!ids[toolIndex]||frozen||s.busy} onClick={()=>void execute(op)}>Run {op}</button>)}{ids.length===2&&<button className="secondary" disabled={!valid||frozen||s.busy} onClick={()=>void execute('align')}>Align grids</button>}</div><p>NDVI/NDWI require identified bands and verified surface-reflectance calibration; incompatible data is rejected.</p><Link href="/workspace">Open expert workspace</Link>
  {sources.filter((a):a is Asset=>!!a).map(a=><MetadataPanel key={a.image_id} asset={a}/>)}{plan&&<JsonDetails label="Plan and validation details" value={plan}/>} {trace&&<AnalysisResult trace={trace} compactAnswer/>}</details>
