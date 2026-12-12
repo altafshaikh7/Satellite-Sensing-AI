@@ -3,7 +3,7 @@ import re
 import time
 import uuid
 from typing import Literal
-from pydantic import Field
+from pydantic import Field, model_validator
 from backend.app.schemas.raster import Contract, ValidationResult, PairStatus
 from backend.app.schemas.pipeline import Job
 from backend.app.schemas.models import InferenceRequest
@@ -16,11 +16,17 @@ from backend.app.image_management import assert_live_assets, delete_image
 
 
 class Query(Contract):
-    question: str = Field(min_length=1,max_length=4096)
+    question: str | None = Field(default=None,min_length=1,max_length=4096)
     image_ids: list[str] = Field(min_length=1,max_length=2)
     answer_kind: Literal['free_text','binary','mcq'] = 'free_text'
     options: list[str] = Field(default_factory=list,max_length=32)
-    task: Literal['vqa','change_vqa'] | None = None
+    task: Literal['vqa','change_vqa','change_detection'] | None = None
+
+    @model_validator(mode='after')
+    def require_question(self):
+        if self.task!='change_detection' and (not self.question or not self.question.strip()):
+            raise ValueError('This task requires a nonblank question.')
+        return self
 
 
 def classify(text):
