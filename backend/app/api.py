@@ -234,7 +234,8 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
         result=service.executor.lifecycle._result(job)
         if not 0<=artifact<len(result.outputs):raise HTTPException(404,'Artifact not found.')
         path=inside(service.storage.root,service.storage.root/result.outputs[artifact].relative_path)
-        return FileResponse(path,media_type='image/tiff',filename=f'satquery-{step}-{artifact}.tif')
+        suffix='.png' if path.name in ('change-mask.png','change-overlay.png') else '.tif'
+        return FileResponse(path,media_type='image/png' if suffix=='.png' else 'image/tiff',filename=f'satquery-{step}-{artifact}{suffix}')
 
     @app.post('/api/plans/{plan_id}/submit',status_code=201)
     def submit(plan_id:str,service=Depends(authenticated)):return service.submit(plan_id)
