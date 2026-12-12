@@ -1,6 +1,6 @@
 """Reviewed CD-V1 inference and independently verifiable prediction artifacts.
 
-Native 512x512 RGB only. No implicit resize, executable artifact code or fallback.
+Native 512x512 RGB tiles. No implicit resize, executable artifact code or fallback.
 """
 import time
 import uuid
@@ -22,7 +22,7 @@ LIMITATIONS = [
     'Binary predicted change is not ground truth or a semantic change label.',
     'Changed percentage is not confidence or accuracy; uncertainty is uncalibrated.',
     'SECOND permissions and external geographic generalization remain unresolved.',
-    'Only native 512x512 uint8 RGB is supported; no automatic resizing or tiling.',
+    'Overlapping native 512 tiles use averaged logits. Tile boundaries can affect predictions.',
     'Invalid pixels are zero-filled before inference and excluded from statistics; nearby predictions may be affected.',
 ]
 
@@ -36,7 +36,7 @@ def validate_card(card):
         raise PipelineError('MODEL_CONTRACT', 'CD-V1 requires its curated weight and source audit inventory.')
     for spec, role in zip(card.inputs, ['before', 'after'], strict=True):
         if (spec.role != role or spec.modality != 'optical' or spec.representation != 'rgb' or
-                spec.exact_width != 512 or spec.exact_height != 512 or spec.nodata_policy != 'mask'):
+                spec.max_width != 512 or spec.max_height != 512 or spec.nodata_policy != 'mask'):
             raise PipelineError('MODEL_CONTRACT', 'CD-V1 requires two optical RGB512 inputs with explicit masks.')
 
 
@@ -45,13 +45,16 @@ def prepare_change_inputs(card, manifests):
     from backend.app.geospatial.pair_validator import validate_pair
     from backend.app.schemas.raster import ValidationResult, PairStatus
     validate_card(card)
+    import os
     recipes = []
     for manifest, role in zip(manifests, ['before', 'after'], strict=True):
         m = manifest.file_metadata
         if m.modality != 'optical':
             raise PipelineError('MODALITY_MISMATCH', 'CD-V1 accepts declared optical RGB imagery only.')
-        if (m.width, m.height) != (512, 512):
-            raise PipelineError('INPUT_DIMENSIONS', 'CD-V1 requires a native 512 x 512 aligned crop. Larger scenes require explicit cropping; no silent resizing.')
+        if (m.width,m.height)!=(512,512) and os.environ.get('SATQUERY_CD_TILING')!='1':
+            raise PipelineError('INPUT_DIMENSIONS','Use native 512 x 512 inputs or enable bounded tiling in the local launcher.')
+        if not (512 <= m.width <= 896 and 512 <= m.height <= 896):
+            raise PipelineError('INPUT_DIMENSIONS', 'CD-V1 supports aligned crops between 512 and 896 pixels per axis.')
         indices, source = rgb_mapping(m)
         if any(m.bands[i-1].dtype != 'uint8' or m.bands[i-1].scale != 1 or m.bands[i-1].offset != 0 for i in indices):
             raise PipelineError('OPTICAL_DTYPE', 'CD-V1 requires uint8 RGB with identity scale/offset; raw reflectance and percentile transforms are unsupported.')
@@ -62,7 +65,7 @@ def prepare_change_inputs(card, manifests):
             'modality': m.modality, 'acquisition_date': m.acquisition_date,
             'nodata_policy': 'mask', 'resize_applied': False, 'resampling_applied': False,
             'scaling': {'operation': 'cdv1_float32_div255', 'scale': [1/255]*3, 'offset': [0]*3, 'mean': [0]*3, 'std': [1]*3},
-            'warnings': LIMITATIONS})
+            'tiling': {'tile':512,'stride_limit':384,'edge':'anchor last tile','blend':'mean logits'}, 'warnings': LIMITATIONS})
     checked = validate_pair([ValidationResult(metadata=m.file_metadata) for m in manifests], workflow='bitemporal')
     if checked.status != PairStatus.COMPATIBLE:
         raise PipelineError('PAIR_INCOMPATIBLE', 'CD-V1 requires ordered dates, georeferencing and matching optical grids.')
@@ -114,7 +117,7 @@ class CDV1Adapter:
         import torch
         if request.task != 'change_detection' or len(inputs) != 2:
             raise PipelineError('UNSUPPORTED_TASK', 'CD-V1 requires binary temporal segmentation.')
-        if any(a.values.shape != (3,512,512) or a.valid_mask.shape != a.values.shape for a in inputs):
+        if any(a.values.shape != inputs[0].values.shape or a.values.ndim!=3 or a.values.shape[0]!=3 or not all(512<=n<=896 for n in a.values.shape[1:]) or a.valid_mask.shape != a.values.shape for a in inputs):
             raise PipelineError('INPUT_DIMENSIONS', 'Expected two native RGB512 arrays and masks.')
         if any(not np.isfinite(a.values).all() or np.any((a.values < 0) | (a.values > 1)) for a in inputs):
             raise PipelineError('PREPROCESSING_VALUES', 'CD-V1 requires finite RGB values in [0,1].')
@@ -123,8 +126,24 @@ class CDV1Adapter:
             raise PipelineError('INPUT_NODATA', 'No jointly valid pixels in the temporal pair.')
         start = time.perf_counter()
         with torch.inference_mode():
-            logits = self.model(*(torch.from_numpy(np.ascontiguousarray(a.values)).float().unsqueeze(0) for a in inputs))
-            if logits.shape != (1,1,512,512) or not torch.isfinite(logits).all():
+            height,width=valid.shape
+            total=np.zeros(valid.shape,dtype='float32')
+            counts=np.zeros(valid.shape,dtype='uint8')
+            for y in sorted({0,height-512}):
+                for x in sorted({0,width-512}):
+                    region=np.s_[y:y+512,x:x+512]
+                    if not valid[region].any():
+                        continue
+                    tensors=[torch.from_numpy(np.ascontiguousarray(a.values[:,y:y+512,x:x+512])).unsqueeze(0).to(self.environment['device']) for a in inputs]
+                    tile=self.model(*tensors)
+                    if tile.shape!=(1,1,512,512) or not torch.isfinite(tile).all():
+                        raise PipelineError('MODEL_OUTPUT_INVALID','Invalid tile logits.')
+                    total[region]+=tile[0,0].cpu().numpy()
+                    counts[region]+=1
+            if not counts[valid].all():
+                raise PipelineError('INVALID_CHANGE','Incomplete tile coverage.')
+            logits=torch.from_numpy(total/np.maximum(counts,1))[None,None]
+            if not torch.isfinite(logits).all():
                 raise PipelineError('MODEL_OUTPUT_INVALID', 'Invalid CD-V1 logits.')
             self.mask = (logits.sigmoid()[0,0].numpy() >= .5).astype('uint8')
         self.mask[~valid] = 255
@@ -138,12 +157,12 @@ class CDV1Adapter:
     def write_artifacts(self, folder, inputs, max_bytes):
         from backend.app.geospatial.validation import inspect_raster
         recipe = inputs[0].recipe
-        with rasterio.open(folder/'change-mask.tif', 'w', driver='GTiff', width=512, height=512,
+        with rasterio.open(folder/'change-mask.tif', 'w', driver='GTiff', width=recipe['width'], height=recipe['height'],
                 count=1, dtype='uint8', nodata=255, crs=recipe['crs'], transform=Affine(*recipe['transform']), compress='deflate') as dst:
             dst.write(self.mask, 1)
             dst.set_band_description(1, 'predicted_binary_change')
             dst.update_tags(CLASSES='0=predicted unchanged;1=predicted change;255=invalid', MODEL_ID=MODEL_ID, THRESHOLD='0.5')
-        palette = np.zeros((512,512,4), dtype='uint8')
+        palette = np.zeros((*self.mask.shape,4), dtype='uint8')
         palette[self.mask==0] = [0,0,0,255]
         palette[self.mask==1] = [255,80,0,255]
         Image.fromarray(palette).save(folder/'change-mask.png')
