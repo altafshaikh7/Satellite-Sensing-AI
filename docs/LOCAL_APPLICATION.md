@@ -388,3 +388,8 @@ and single Analyze action; do not initialize secrets again. All five module stat
 central image management were tested. Full regression: 484 passed; actual launcher: 19
 routes, real GeoTIFF upload, two real Optical answers and accurate rejection/session errors.
 See ANALYSIS_UX_VERIFICATION_20261127.md for exact commands, screenshots and deletion policy.
+
+
+### Test the private CD-V1 installation
+
+Run scripts/start-local.ps1 from the repository. Choose Change Detection. Use .cache/phase-o/second-window/before.tif and after.tif in order, or select previously authorized images with the same native RGB512 contract. Wait for both previews, click Analyze Changes, and switch between mask and overlay. The TIFF retains the input grid. Reopen the analysis from Results to download the artifacts again. An unavailable model requires operator review and provisioning, never a fallback. See [CD-V1 verification](CD_V1_INTEGRATION_VERIFICATION.md).
