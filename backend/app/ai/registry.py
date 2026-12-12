@@ -86,6 +86,12 @@ def availability(card, approval, *, catalog):
         from .lora import validate_card
         try:validate_card(card)
         except PipelineError as exc:reasons.append(exc.code+': '+str(exc))
+    if card.adapter_id=='siamese_unet_cd_v1':
+        from .change import validate_card
+        try:validate_card(card)
+        except PipelineError as exc:reasons.append(exc.code+': '+str(exc))
+        if not {'torch','safetensors','numpy','Pillow','rasterio'}<=set(card.runtime.dependencies):
+            reasons.append('CD-V1 requires exact reviewed runtime dependency versions.')
     if card.runtime.requires_hard_isolation:reasons.append('Required hard OS isolation is unavailable.')
     if card.runtime.device!='cpu':reasons.append('CUDA execution readiness has not been verified.')
     for name,version in card.runtime.dependencies.items():
