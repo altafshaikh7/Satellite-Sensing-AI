@@ -7,12 +7,15 @@ import {resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import net from 'node:net';
 const repo=resolve('../..'),before=resolve(process.argv[2]||''),after=resolve(process.argv[3]||'');
-if(![4,5].includes(process.argv.length)||!existsSync(before)||!existsSync(after))throw new Error('Supply genuine aligned optical RGB512 BEFORE and AFTER TIFFs.');
+// Optional suffix: cpu|cuda SAR_A SAR_B LARGE_BEFORE LARGE_AFTER
+const four=process.argv.length===9,device=four?process.argv[4]:'cpu';
+if(!['cpu','cuda'].includes(device))throw new Error('Unknown device');
+if(![4,5,9].includes(process.argv.length)||!existsSync(before)||!existsSync(after))throw new Error('Supply genuine aligned optical RGB512 BEFORE and AFTER TIFFs.');
 const tag=Date.now();
-const root=resolve(repo,'.cache','three-model-'+Date.now());mkdirSync(root);
+const root=resolve(repo,'.cache',(four?'four-model-'+device+'-':'three-model-')+Date.now());mkdirSync(root);
 writeFileSync(resolve(root,'sitecustomize.py'),`import os,webbrowser\nfrom pathlib import Path\np=os.environ.get('SATQUERY_TEST_LAUNCH_CAPTURE')\nif p:\n def capture(url):\n  Path(p).write_text(url,encoding='utf-8')\n  return True\n webbrowser.open=capture\n`);
 const listener=net.createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
-const server=spawn('powershell.exe',['-NoProfile','-File',resolve(repo,'scripts/start-local.ps1'),'-Port',String(port)],{cwd:repo,windowsHide:true,env:{...process.env,PYTHONPATH:root,SATQUERY_TEST_LAUNCH_CAPTURE:resolve(root,'launch-url.txt')},stdio:['ignore','pipe','pipe']});
+const server=spawn('powershell.exe',['-NoProfile','-File',resolve(repo,'scripts/start-local.ps1'),'-Port',String(port),'-Device',device],{cwd:repo,windowsHide:true,env:{...process.env,PYTHONPATH:root,SATQUERY_TEST_LAUNCH_CAPTURE:resolve(root,'launch-url.txt')},stdio:['ignore','pipe','pipe']});
 let logs='',browser,page;server.stderr.on('data',d=>logs+=d);
 const evidence={scope:'Actual launcher; genuine source imagery; no reference accuracy claim',runs:[],uploads:[],artifacts:[],routes:[],pageErrors:[],httpErrors:[]};
 const save=()=>writeFileSync(resolve(root,'evidence.json'),JSON.stringify(evidence,null,2));
@@ -27,7 +30,7 @@ try{
   const old=await assets();const sha=createHash('sha256').update(readFileSync(path)).digest('hex');
   await expect(page.getByLabel(label,{exact:true})).toBeEnabled({timeout:60000});
   const event=page.waitForResponse(r=>r.url().endsWith('/api/images')&&r.request().method()==='POST',{timeout:90000});
-  await page.getByLabel(label,{exact:true}).setInputFiles({name:tag+'-'+path.split(/[\\/]/).pop(),mimeType:'image/tiff',buffer:readFileSync(path)});if((await event).status()!==201)throw new Error('Upload failed');
+  await page.getByLabel(label,{exact:true}).setInputFiles({name:tag+(four&&[process.argv[7],process.argv[8]].some(p=>path===resolve(p))?'-large':'')+'-'+path.split(/[\\/]/).pop(),mimeType:'image/tiff',buffer:readFileSync(path)});if((await event).status()!==201)throw new Error('Upload failed');
   await expect(page.getByAltText(label.replace('Upload ','')+' preview',{exact:true})).toBeVisible({timeout:60000});
   const item=(await assets()).find(a=>a.sha256===sha&&!old.some(b=>b.image_id===a.image_id));if(!item)throw new Error('Uploaded image not persisted');
   evidence.uploads.push({image_id:item.image_id,sha256:sha,already_present_before_run:old.some(a=>a.sha256===sha),metadata:item.file_metadata});save();return item.image_id;
@@ -36,10 +39,12 @@ try{
   if(question)await page.getByLabel('Your question',{exact:true}).fill(question);
   else await expect(page.getByLabel('Your question',{exact:true})).toHaveCount(0);
   const event=page.waitForResponse(r=>r.url().endsWith('/run')&&r.request().method()==='POST',{timeout:360000});
-  const start=Date.now();await page.getByRole('button',{name:module==='optical'?'Analyze Image':'Analyze Changes',exact:true}).click();const response=await event;
+  const start=Date.now();await page.getByRole('button',{name:module==='optical'?'Analyze Image':module==='sar'?'Analyze SAR Image':'Analyze Changes',exact:true}).click();const response=await event;
   if(!response.ok())throw new Error('Analysis HTTP '+response.status());const trace=await response.json(),result=trace.steps[0]?.result,prediction=result?.prediction;
   evidence.runs.push({module,question,seconds:(Date.now()-start)/1000,trace});save();
-  if(!result?.success||prediction?.provenance.model_id!==model||JSON.stringify(prediction.prediction.evidence_image_ids)!==JSON.stringify(expectedIds))throw new Error('Wrong model/input or failed real inference: '+JSON.stringify(result));
+  if(!result?.success||prediction?.provenance.execution_environment.device!==device||prediction?.provenance.model_id!==model||JSON.stringify(prediction.prediction.evidence_image_ids)!==JSON.stringify(expectedIds))throw new Error('Wrong model/input or failed real inference: '+JSON.stringify(result));
+  if(question&&prediction.question!==question)throw new Error('Question did not round-trip');
+  if(device==='cuda'&&!(Number(prediction.provenance.execution_environment.peak_cuda_allocated_bytes)>0))throw new Error('No CUDA allocation observed');
   if(module==='change-detection'){
    await expect(page.getByTestId('change-result')).toBeVisible();await expect(page.getByAltText('CD-V1 change overlay on AFTER image')).toBeVisible();
    for(let i=0;i<3;i++){const r=await page.request.get(`${base}/api/analyses/${trace.analysis_id}/artifacts/0/${i}`,{headers});if(!r.ok())throw new Error('Artifact download failed');const b=await r.body();const hash=createHash('sha256').update(b).digest('hex');if(hash!==result.outputs[i].sha256)throw new Error('Artifact hash mismatch');writeFileSync(resolve(root,`${trace.analysis_id}-${i}.${i?'png':'tif'}`),b);evidence.artifacts.push({analysis:trace.analysis_id,index:i,sha256:hash,type:r.headers()['content-type']});}
@@ -58,7 +63,7 @@ try{
   if(reversed.status!=='blocked'||reversed.steps[0]?.error?.code!=='PAIR_INCOMPATIBLE')throw new Error('Reversed dates were not rejected by the pair validator');
   evidence.reversedDateRefusal=reversed;save();
  }
- const replay=process.argv[4];
+ const replay=!four&&process.argv[4];
  if(replay){
   const prior=JSON.parse(readFileSync(resolve(replay),'utf8'));
   const record=prior.runs.find(r=>r.module==='change-detection'&&r.trace.steps[0].result.success);
@@ -84,11 +89,46 @@ try{
  await page.goto(base+'/analysis/change-vqa/?image='+first);await expect(page.getByAltText('BEFORE image preview')).toBeVisible({timeout:60000});const second=await upload(after,'Upload AFTER image');await run('change-vqa','Have the areas of buildings changed in the first image?','satquery_cdvqa_v1',[first,second]);
  async function selectAfter(){await page.getByRole('button',{name:'Choose Existing Image',exact:true}).click();const filename=tag+'-'+after.split(/[\\/]/).pop();await page.getByRole('searchbox').fill(filename);const candidates=page.getByRole('dialog').getByRole('button').filter({has:page.locator('strong').filter({hasText:filename})});await expect(candidates).toHaveCount(1);await candidates.click();await expect(page.getByAltText('AFTER image preview')).toBeVisible({timeout:60000});}
  await page.goto(base+'/analysis/change-detection/?image='+first);await expect(page.getByAltText('BEFORE image preview')).toBeVisible({timeout:60000});await selectAfter();await run('change-detection',null,'satquery-cd-v1',[first,second]);
+ async function sar(path){
+  await page.goto(base+'/analysis/sar/');
+  const id=await upload(resolve(path),'Upload SAR image');
+  const trace=await run('sar','What is the primary scene category in this SAR image?','satquery-sar-v1',[id]);
+  await page.goto(base+'/results/detail/?id='+trace.analysis_id);
+  await expect(page.locator('.model-answer').first()).toHaveText(trace.steps[0].result.prediction.prediction.answer,{timeout:60000});
+  return id;
+ }
+ if(four)await sar(process.argv[5]);
+
  await page.goto(base+'/analysis/optical/?image='+second);await expect(page.getByAltText('Satellite image preview')).toBeVisible({timeout:60000});await run('optical','Are there buildings in the image?','satquery_optical_v4',[second]);
+ if(four){
+  await sar(process.argv[6]);
+  await page.goto(base+'/analysis/change-detection/');
+  const left=await upload(resolve(process.argv[7]),'Upload BEFORE image');
+  const right=await upload(resolve(process.argv[8]),'Upload AFTER image');
+  const tiled=await run('change-detection',null,'satquery-cd-v1',[left,right]);
+  const stats=tiled.steps[0].result.validation.statistics;
+  const meta=evidence.uploads.at(-1).metadata;
+  if(stats.width!==meta.width||stats.height!==meta.height||stats.width*stats.height===512**2)throw new Error('Expected tiled output on original grid');
+  await page.goto(base+'/results/detail/?id='+tiled.analysis_id);
+  await expect(page.getByTestId('change-result').getByRole('img')).toHaveJSProperty('naturalWidth',meta.width,{timeout:60000});
+  const anonymous=await browser.newContext();
+  const denied=await anonymous.request.get(base+'/api/analyses/'+tiled.analysis_id+'/artifacts/0/0',{headers});
+  if(denied.status()!==401)throw new Error('Anonymous artifact access was not denied');
+  await anonymous.close();
+  evidence.tiledHistory={width:meta.width,anonymousStatus:denied.status()};save();
+ }else{
  await page.goto(base+'/analysis/change-detection/?image='+first);await expect(page.getByAltText('BEFORE image preview')).toBeVisible({timeout:60000});await selectAfter();await run('change-detection',null,'satquery-cd-v1',[first,second]);
+ }
  await page.goto(base+'/analysis/change-vqa/?image='+first);await expect(page.getByAltText('BEFORE image preview')).toBeVisible({timeout:60000});await selectAfter();await run('change-vqa','What type of change is the largest?','satquery_cdvqa_v1',[first,second]);
  await page.goto(base+'/analysis/optical/?image='+first);await expect(page.getByAltText('Satellite image preview')).toBeVisible({timeout:60000});
  for(const question of ['Describe this satellite image.','What country is this image in and what is its area?'])await run('optical',question,'satquery_optical_v4',[first]);
+ if(four){
+  const patch=evidence.uploads.find(a=>a.metadata.modality==='sar');
+  await page.goto(base+'/analysis/sar/?image='+patch.image_id);
+  await expect(page.getByAltText('SAR image preview')).toBeVisible({timeout:60000});
+  for(const question of ['Is this a forest?','What country is this scene in?'])
+   await run('sar',question,'satquery-sar-v1',[patch.image_id]);
+ }
  const history=await(await page.request.get(base+'/api/analyses',{headers})).json();
  for(const {trace} of evidence.runs){
   if(!history.items.some(h=>h.analysis_id===trace.analysis_id))throw new Error('Missing history entry');
