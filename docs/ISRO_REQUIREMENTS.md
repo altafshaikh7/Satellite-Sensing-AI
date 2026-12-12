@@ -368,3 +368,7 @@ R01–R18 acceptance criteria and completion statuses are unchanged. R04/R06 gai
 ### Phase O evidence, December 2026
 
 R06 and R09–R15 gain private application evidence for routing, alignment, binary spatial predictions, signed history, display and reports. R16 and R18 gain reproducible control runs and hardware comparisons. [Three-model evidence](THREE_MODEL_END_TO_END_VERIFICATION.md) distinguishes actual outputs from supplied evaluation results. No R01–R18 acceptance criterion or status changes. Binary segmentation alone cannot answer temporal questions or establish grounding, calibration, generalization or ISRO sensor readiness.
+
+### Additive Phase P trace, original acceptance criteria unchanged
+
+R01/R02/R09/R10/R13/R14/R15 gain one reviewed Sentinel-1 dual-polarization TIFF route with explicit product checks, ownership, task matching, recorded input and model identity, device and report. R06/R11 gain bounded CD-V1 tiling on an aligned native optical grid with binary mask, overlay and predicted statistics. R04/R05 model text remains fallible. R07 remains pending. R12 still lacks independent calibration. R08/R16/R17 need broader independent evidence, permissions and target-sensor validation. R03 benchmark restrictions remain. R18 private reproduction requires separately approved artifacts. See FOUR_MODEL_END_TO_END_VERIFICATION.md. No requirement is promoted solely from these engineering checks.
