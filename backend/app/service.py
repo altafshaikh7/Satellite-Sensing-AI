@@ -20,7 +20,7 @@ class Query(Contract):
     image_ids: list[str] = Field(min_length=1,max_length=2)
     answer_kind: Literal['free_text','binary','mcq'] = 'free_text'
     options: list[str] = Field(default_factory=list,max_length=32)
-    task: Literal['vqa','change_vqa','change_detection'] | None = None
+    task: Literal['vqa','change_vqa','change_detection','sar_interpretation'] | None = None
 
     @model_validator(mode='after')
     def require_question(self):
@@ -121,6 +121,9 @@ class AnalysisService:
                     validate_ndvi(manifests[0].file_metadata,task)
                 if task in ('inspect','ndvi','ndwi','statistics'):job=Job(operation=task,image_ids=query.image_ids)
                 else:
+                    if task=='sar_interpretation':
+                        from backend.app.ai.sar import prepare_sar
+                        prepare_sar(manifests[0])
                     candidates=self.registry.resolve(task,manifests)
                     if len(candidates)!=1:raise PipelineError('AMBIGUOUS_MODEL','Multiple approved versions match; operator selection is required.')
                     selected=candidates[0]
