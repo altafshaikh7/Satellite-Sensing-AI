@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import platform
+import os
 import struct
 import time
 
@@ -86,6 +87,12 @@ def availability(card, approval, *, catalog):
         from .lora import validate_card
         try:validate_card(card)
         except PipelineError as exc:reasons.append(exc.code+': '+str(exc))
+    if card.adapter_id=='sar_lora_v1':
+        from .sar import MODEL, REVISION, MANIFEST
+        if (card.model_id!=MODEL or card.tasks!=['sar_interpretation'] or card.provenance.base_model_revision!=REVISION
+                or not any(f.path=='file_integrity_manifest.json' and f.sha256==MANIFEST for f in card.files)
+                or not {'torch','transformers','peft','safetensors','Pillow','numpy','rasterio'}<=set(card.runtime.dependencies)):
+            reasons.append('Expected the reviewed SAR-V1 release and exact dependency versions.')
     if card.adapter_id=='siamese_unet_cd_v1':
         from .change import validate_card
         try:validate_card(card)
@@ -97,6 +104,9 @@ def availability(card, approval, *, catalog):
     for name,version in card.runtime.dependencies.items():
         try:actual=platform.python_version() if name=='python' else importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:actual=None
+        if (name=='torch' and version=='2.9.1+cpu' and actual=='2.9.1+cu126'
+                and os.environ.get('SATQUERY_DEVICE')=='cuda' and card.adapter_id in ('smolvlm_lora_cpu_v1','siamese_unet_cd_v1','sar_lora_v1')):
+            continue
         if actual!=version:reasons.append(f'Required dependency version unavailable: {name}.')
     return reasons
 
@@ -173,7 +183,7 @@ class ModelRegistry:
         if request.expected_model_digest!=record['digest']:raise PipelineError('MODEL_VERSION_MISMATCH','Pinned model contract changed.')
         return {**record,'directory':str(self.directory(request.model_id,request.model_version))}
 
-    def candidates(self,task,manifests):
+    def candidates(self,task,manifests,*,compatible_only=False):
         from .preprocessing import prepare_inputs
         with self.storage.state.transaction() as db:records=self.storage.state.records(db,'model:')
         result=[]
@@ -184,12 +194,15 @@ class ModelRegistry:
             else:
                 try:prepare_inputs(card,manifests)
                 except PipelineError as exc:reasons.append(exc.code)
+            # Resolution never needs artifact I/O for unrelated or incompatible specialists.
+            if compatible_only and reasons:
+                continue
             result.append({'model_id':card.model_id,'version':card.version,'compatible':not reasons,
                            'compatibility_errors':reasons,'status':self.status(card.model_id,card.version)})
         return result
 
     def resolve(self,task,manifests):
         """Sorted available matches; caller must explicitly choose and pin a version."""
-        matches=[item for item in self.candidates(task,manifests) if item['compatible'] and item['status']['available']]
+        matches=[item for item in self.candidates(task,manifests,compatible_only=True) if item['compatible'] and item['status']['available']]
         if not matches:raise PipelineError('MODEL_UNAVAILABLE','No available model matches the requested task and input contracts.')
         return sorted(matches,key=lambda item:(item['model_id'],item['version']))
