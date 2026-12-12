@@ -77,3 +77,7 @@ The final build ran under scripts/start-local.ps1 with a private authenticated E
 | B | change-vqa | What type of change is the largest? | NVG_surface | 29.597 |
 | B | optical | Describe this satellite image. | This satellite image, captured during the summer in Finland, showcases a landscape area of approximately 1,440,000 square meters, characterized by its predominantly flat landscape, including no visible trees or shrubs, and a large area of arable land, spanning around 1,440,000 square meters, in the "temperate, no dry season, warm summer" climate zone. | 30.632 |
 | B | optical | What country is this image in and what is its area? | surenote | 22.369 |
+
+### Subsequent verification
+
+See [Phase P](FOUR_MODEL_END_TO_END_VERIFICATION.md) for the additional SAR-V1 workflow, larger CD-V1 grids and application-level device evidence. Historical identical-image CDVQA false positives and unsupported optical geography and season claims remain relevant. Preserve raw answers. The application warns users about those errors but does not infer correctness or replace the generation. Optical V5 needs evidence-aware spatial labels, unanswerable prompts and independent geographic evaluation. CDVQA V2 needs unchanged pairs, balanced matched and swapped controls, chronology and image-dependence checks on disjoint scenes. No retraining was launched.
