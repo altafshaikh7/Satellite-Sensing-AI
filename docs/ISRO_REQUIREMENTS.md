@@ -363,3 +363,8 @@ status is changed here. Evidence: ANALYSIS_UX_VERIFICATION_20261127.md, final De
 
 ### Phase N evidence — December 12, 2026
 R01–R18 acceptance criteria and completion statuses are unchanged. R04/R06 gain recovered and fresh controlled evaluation evidence (CDVQA 222/400; unchanged false positives remain). R08/R16 gain dataset identity/split audits and versioned training preflight support; no new training completion. R10 gains a genuine aligned Sentinel-2 pair and successful authenticated workflow. New user-supplied CD-V1/SAR-V1 artifacts are present but not integrated or approved in Phase N. See SCIENTIFIC_MODEL_IMPROVEMENT.md.
+
+
+### Phase O evidence, December 2026
+
+R06 and R09–R15 gain private application evidence for routing, alignment, binary spatial predictions, signed history, display and reports. R16 and R18 gain reproducible control runs and hardware comparisons. [Three-model evidence](THREE_MODEL_END_TO_END_VERIFICATION.md) distinguishes actual outputs from supplied evaluation results. No R01–R18 acceptance criterion or status changes. Binary segmentation alone cannot answer temporal questions or establish grounding, calibration, generalization or ISRO sensor readiness.
