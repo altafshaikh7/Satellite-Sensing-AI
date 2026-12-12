@@ -194,6 +194,7 @@ class SmolVLMLoraAdapter:
         images = [Image.fromarray(optical_pixels(item)) for item in inputs]
         prompt = self.processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
         batch = self.processor(text=prompt, images=images, return_tensors='pt')
+        batch=batch.to(self.environment['device'])
         max_input = 512 if request.task=='change_vqa' else 1024
         max_output = 48 if request.task=='change_vqa' else 192
         slots = int((batch['input_ids']==self.model.config.image_token_id).sum())
