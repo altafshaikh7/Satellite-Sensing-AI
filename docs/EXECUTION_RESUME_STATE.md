@@ -79,3 +79,20 @@ The current training contract requires geospatial TIFFs, actual temporal dates a
 Remaining scientific blockers: unresolved SECOND imagery permissions, unseen-domain validation, calibrated uncertainty/grounding, reversed direction-specific reference labels, broader near-duplicate/geographic audits and model false positives/hallucinations. R01–R18 acceptance criteria remain unchanged.
 
 Final responsive regression passed December 12: 95 route/viewport checks, connected workflows, zero browser errors. No inference experiment needs repetition. Next action: finish safe individual commits and normal push, verify HEAD equality, then retain this file as the Phase N handoff. Scientific blockers above remain; do not launch training or integrate five models in this task.
+
+
+## 2026-12-12 — Phase O CD-V1 integration IN_PROGRESS
+Fresh original ZIP and all 13 manifest hashes verified. Restricted CPU load: 783,425 parameters. Genuine 02180 benchmark pair: 63,304 / 262,144 predicted changed pixels; identical control zero; reversed mask identical. No new accuracy claim or reference segmentation mask. Private evidence: `.cache/phase-o/artifact-cpu-audit.json`. Initial audit failed due to a stale dataset path; corrected to preserved report capture images. Safe safetensors derivative has exact tensor equality; original weights untouched.
+Implementation underway: reviewed adapter, native RGB512 validation, mask/overlay exports, parent artifact checks and frontend integration. These are IMPLEMENTED_UNVERIFIED pending tests. CPU production environment preserved. Formal SECOND permissions unresolved; no public weight redistribution or deployment approval. No SAR/fusion integration or retraining. Continue from current diff, not Phase N.
+
+### Phase O recovery checkpoint, 12 December 2026
+
+IN_PROGRESS. Verified CD-V1 13/13 and SAR-V1 78/78 inventory hashes and sizes. The previous regression completed 515 passes. Current source uses explicit FP32 division by 255. Fresh regression log in .cache/phase-o/final.log. The private local registry accepted the tensor-identical CD-V1 export. Original operator store preserved. All three models have completed at least one real launcher job in .cache/three-model-1797050732196. Full sequence, final frontend rerun and publication pending. Isolated CUDA CD-V1 mask differed from CPU at two threshold pixels. Do not retrain or activate SAR or fusion.
+
+### 12 December 2026 — Phase O private workflow VERIFIED, scientific validation IN_PROGRESS
+
+Verified the paired CD-V1 adapter, safe export, registry, native optical preprocessing, signed job outputs, authenticated PNG/TIFF downloads, questionless analysis and saved result viewer. Preserved both original LoRAs and verified SAR-V1 without activating it. Four trained releases, three integrated and exercised in the browser, two pending (SAR and fusion). No retraining. Restricted to native RGB512, CPU application and separate offline RTX 2050 verification. SECOND rights, geographic generalization, calibration, optical hallucinations and CDVQA false positives remain open.
+
+The final browser sequence passed eight jobs on a fresh pair in .cache/three-model-1797051105916. Earlier eight jobs and the failed missing-Origin assertion remain in .cache/three-model-1797050732196. Corrected authenticated reversal and anonymous rejection checks passed. Two concurrent real jobs with controlled invalid strips verified counts and cross-user denial. Final pytest via the project interpreter passed 515 with zero failures/skips and two expected warnings. TypeScript, build, pip check, 95 responsive checks and five-module UX passed. See docs/CD_V1_INTEGRATION_VERIFICATION.md and docs/THREE_MODEL_END_TO_END_VERIFICATION.md for commands, R06/R09–R16/R18 evidence and limitations. All R01–R18 criteria unchanged.
+
+The private publication ledger is .cache/phase-o/commits.json. Check .cache/phase-o/delivery.json and compare Git HEAD to origin/main for the post-documentation push receipt. Preserve the existing operator registration and stored results. A future SAR integration requires separate authorization.
