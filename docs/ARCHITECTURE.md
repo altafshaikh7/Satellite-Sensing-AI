@@ -370,3 +370,8 @@ six successful real-model browser/launcher jobs. Full evidence: ANALYSIS_UX_VERI
 ## Model audit continuation — 2026-12-07
 
 The existing serving architecture and checkpoint contracts are unchanged. The offline CDVQA evaluator now separates temporal references from identical-image and unscored reversed-order controls and records confusion/latency metrics. See [complete model audit](COMPLETE_MODEL_AUDIT_AND_VERIFICATION.md). Raw model behavior remains separate from application validation; no identity-based answer replacement or learned-accuracy fix is claimed.
+
+
+### Phase O — binary optical change
+
+Explicit change_detection plans omit the question. Change VQA still requires one. The existing signed registry and isolated job worker select the reviewed CD-V1 implementation in backend/app/ai/change.py. Ordered images pass ownership, metadata, digest and alignment checks. The worker validates both the model and outputs. The parent checks hashes, reads the GeoTIFF and PNGs and verifies counts before publishing the signed manifest. Owner-scoped artifacts 0, 1 and 2 respectively serve the GeoTIFF, binary PNG and overlay PNG. The Next.js change-result component is shared by the analysis page and persisted result detail. The app runs on CPU. See [verification](CD_V1_INTEGRATION_VERIFICATION.md).
