@@ -8,16 +8,17 @@ import {createHash} from 'node:crypto';
 import net from 'node:net';
 const repo=resolve('../..'),before=resolve(process.argv[2]||''),after=resolve(process.argv[3]||'');
 // Optional suffix: cpu|cuda SAR_A SAR_B LARGE_BEFORE LARGE_AFTER
+const fusionDir=process.env.SATQUERY_FUSION_TESTS;
 const four=process.argv.length===9,device=four?process.argv[4]:'cpu';
 if(!['cpu','cuda'].includes(device))throw new Error('Unknown device');
 if(![4,5,9].includes(process.argv.length)||!existsSync(before)||!existsSync(after))throw new Error('Supply genuine aligned optical RGB512 BEFORE and AFTER TIFFs.');
 const tag=Date.now();
-const root=resolve(repo,'.cache',(four?'four-model-'+device+'-':'three-model-')+Date.now());mkdirSync(root);
+const root=resolve(repo,'.cache',(fusionDir?'fusion-'+device+'-':four?'four-model-'+device+'-':'three-model-')+Date.now());mkdirSync(root);
 writeFileSync(resolve(root,'sitecustomize.py'),`import os,webbrowser\nfrom pathlib import Path\np=os.environ.get('SATQUERY_TEST_LAUNCH_CAPTURE')\nif p:\n def capture(url):\n  Path(p).write_text(url,encoding='utf-8')\n  return True\n webbrowser.open=capture\n`);
 const listener=net.createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));
 const server=spawn('powershell.exe',['-NoProfile','-File',resolve(repo,'scripts/start-local.ps1'),'-Port',String(port),'-Device',device],{cwd:repo,windowsHide:true,env:{...process.env,PYTHONPATH:root,SATQUERY_TEST_LAUNCH_CAPTURE:resolve(root,'launch-url.txt')},stdio:['ignore','pipe','pipe']});
 let logs='',browser,page;server.stderr.on('data',d=>logs+=d);
-const evidence={scope:'Actual launcher; genuine source imagery; no reference accuracy claim',runs:[],uploads:[],artifacts:[],routes:[],pageErrors:[],httpErrors:[]};
+const evidence={scope:fusionDir?'Synthetic encoded Fusion fixtures; no semantic claim':'Actual launcher; genuine source imagery; no reference accuracy claim',runs:[],uploads:[],artifacts:[],routes:[],pageErrors:[],httpErrors:[]};
 const save=()=>writeFileSync(resolve(root,'evidence.json'),JSON.stringify(evidence,null,2));
 try{
  for(let i=0;i<180&&!existsSync(resolve(root,'launch-url.txt'));i++){if(server.exitCode!==null)throw new Error(logs);await new Promise(r=>setTimeout(r,500));}
@@ -39,7 +40,8 @@ try{
   if(question)await page.getByLabel('Your question',{exact:true}).fill(question);
   else await expect(page.getByLabel('Your question',{exact:true})).toHaveCount(0);
   const event=page.waitForResponse(r=>r.url().endsWith('/run')&&r.request().method()==='POST',{timeout:360000});
-  const start=Date.now();await page.getByRole('button',{name:module==='optical'?'Analyze Image':module==='sar'?'Analyze SAR Image':'Analyze Changes',exact:true}).click();const response=await event;
+  const start=Date.now();await page.getByRole('button',{name:module==='fusion'?'Analyze Fusion':module==='optical'?'Analyze Image':module==='sar'?'Analyze SAR Image':'Analyze Changes',exact:true}).click();if(module==='fusion')await expect(page.getByText('Analyzing…',{exact:true})).toBeVisible();
+  const response=await event;
   if(!response.ok())throw new Error('Analysis HTTP '+response.status());const trace=await response.json(),result=trace.steps[0]?.result,prediction=result?.prediction;
   evidence.runs.push({module,question,seconds:(Date.now()-start)/1000,trace});save();
   if(!result?.success||prediction?.provenance.execution_environment.device!==device||prediction?.provenance.model_id!==model||JSON.stringify(prediction.prediction.evidence_image_ids)!==JSON.stringify(expectedIds))throw new Error('Wrong model/input or failed real inference: '+JSON.stringify(result));
@@ -64,7 +66,67 @@ try{
   evidence.reversedDateRefusal=reversed;save();
  }
  const replay=!four&&process.argv[4];
- if(replay){
+ if(fusionDir){
+  const fixture=name=>resolve(fusionDir,'tiff_validation',name);
+  const prior=JSON.parse(readFileSync(resolve(fusionDir,'LOCAL_'+device.toUpperCase()+'_INFERENCE_REPORT.json'),'utf8'));
+  await page.goto(base+'/analysis/optical/');
+  await page.getByLabel('Select analysis model').selectOption('fusion');
+  const first=await upload(fixture('synthetic_optical.tif'),'Upload Optical image');
+  const second=await upload(fixture('synthetic_sar_vv_vh.tif'),'Upload SAR image');
+  const confirm=page.getByLabel(/I confirm encoded/);
+  await confirm.check();
+  let instance;
+  for(const row of [...prior.results,{task:'official_caption',question:'Describe the mapped land cover in this scene.'}]){
+   await page.getByLabel('Query type').selectOption(row.task);
+   const trace=await run('fusion',row.question,'satquery-fusion-v1',[first,second]);
+   const pred=trace.steps[0].result.prediction,env=pred.provenance.execution_environment;
+   if(row.prediction!==undefined)expect(pred.prediction.answer).toBe(row.prediction);
+   expect(env.task).toBe(row.task);
+   if(instance){expect(env.instance).toBe(instance);expect(env.reused).toBe('True')}
+   instance=env.instance;
+  }
+  const last=evidence.runs.at(-1).trace;
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Download report',exact:true}).first().click();
+  const report=await download;
+  expect(readFileSync(await report.path(),'utf8')).toContain(last.analysis_id);
+  for(const width of [390,768,1440]){
+   await page.setViewportSize({width,height:1000});
+   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1))throw new Error('Overflow '+width);
+   await page.evaluate(()=>window.scrollTo(0,0));
+   await page.screenshot({path:resolve(root,'fusion-'+width+'.png'),fullPage:true});
+  }
+  await page.getByRole('button',{name:'Remove selection'}).last().click();
+  await upload(fixture('shifted_sar.tif'),'Upload SAR image');
+  await confirm.check();
+  await page.getByRole('button',{name:'Analyze Fusion'}).click();
+  await expect(page.locator('.analysis-question [role=alert]')).toContainText(/grid/i,{timeout:60000});
+  const history=await(await page.request.get(base+'/api/analyses',{headers})).json();
+  for(const {trace} of evidence.runs)expect(history.items.some(a=>a.analysis_id===trace.analysis_id)).toBeTruthy();
+  await page.goto(base+'/results/detail/?id='+last.analysis_id);
+  await expect(page.locator('.model-answer').first()).toHaveText(last.steps[0].result.prediction.prediction.answer,{timeout:60000});
+  evidence.historyAndReports=true;
+  if(device==='cuda'){
+   // Switch away from the persistent engine. One genuine private example per prior specialist.
+   await page.goto(base+'/analysis/optical/');
+   const optical=await upload(before,'Upload Satellite image');
+   await run('optical','Is there vegetation in the image?','satquery_optical_v4',[optical]);
+   await page.goto(base+'/analysis/change-vqa/?image='+optical);
+   await expect(page.getByAltText('BEFORE image preview')).toBeVisible({timeout:90000});
+   const later=await upload(after,'Upload AFTER image');
+   await run('change-vqa','Have the areas of buildings changed in the first image?','satquery_cdvqa_v1',[optical,later]);
+   await page.goto(base+'/analysis/change-detection/?image='+optical);
+   await expect(page.getByAltText('BEFORE image preview')).toBeVisible({timeout:90000});
+   await page.getByRole('button',{name:'Choose Existing Image',exact:true}).click();
+   const filename=tag+'-'+after.split(/[\\/]/).pop();
+   await page.getByRole('searchbox').fill(filename);
+   await page.getByRole('dialog').getByRole('button').filter({has:page.locator('strong').filter({hasText:filename})}).click();
+   await run('change-detection',null,'satquery-cd-v1',[optical,later]);
+   await page.goto(base+'/analysis/sar/');
+   const radar=await upload(resolve(process.argv[5]),'Upload SAR image');
+   await run('sar','What is the primary scene category in this SAR image?','satquery-sar-v1',[radar]);
+  }
+ }else if(replay){
   const prior=JSON.parse(readFileSync(resolve(replay),'utf8'));
   const record=prior.runs.find(r=>r.module==='change-detection'&&r.trace.steps[0].result.success);
   const id=record.trace.analysis_id;
