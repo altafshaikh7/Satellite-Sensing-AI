@@ -62,10 +62,20 @@ class Runner:
         if not self._slots.acquire(timeout=max(0, deadline-start)):
             raise PipelineError('TIMEOUT', 'Worker queue deadline exceeded.')
         process = None
+        from backend.app.ai.fusion_pool import engine,lock
+        inference=(request.get('job') or {}).get('inference')
+        locked=False
+        served=False
         try:
             with self._lock:
                 self.active += 1
                 self.peak_active = max(self.peak_active, self.active)
+            if inference:
+                locked=lock.acquire(timeout=max(0,deadline-time.monotonic()))
+                if not locked:
+                    raise PipelineError('TIMEOUT','Inference slot unavailable.')
+                if inference['model_id']!='satquery-fusion-v1':
+                    engine.stop()
             request_file = directory/'request.json'
             if self.coordination_root is not None:
                 # Generated IDs only. The child holds these kernel locks itself,
@@ -83,7 +93,9 @@ class Runner:
                 cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL, shell=False, close_fds=True,
                 creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
-            while process.poll() is None:
+            def check():
+                if served and not (directory/'fusion-out.json').exists() and process.poll() is not None:
+                    raise PipelineError('WORKER_EXIT','Raster worker exited during Fusion.')
                 if getattr(self,'cancel_check',None) and self.cancel_check(identity):
                     raise PipelineError('CANCELLED','Worker cancellation requested; terminating and cleaning attempt.')
                 if time.monotonic() > deadline:
@@ -100,6 +112,11 @@ class Runner:
                 else:
                     if memory > self.budgets.memory_bytes:
                         raise PipelineError('MEMORY_LIMIT', 'Measured worker memory exceeds budget.')
+            while process.poll() is None:
+                check()
+                if inference and inference['model_id']=='satquery-fusion-v1' and not served and (directory/'fusion-in.json').is_file():
+                    served=True
+                    engine.serve(directory,check,self.budgets.memory_bytes)
                 time.sleep(self.budgets.poll_seconds)
             if time.monotonic() > deadline:
                 raise PipelineError('TIMEOUT', 'Worker completed after deadline.')
@@ -127,4 +144,5 @@ class Runner:
             finally:
                 with self._lock:
                     self.active -= 1
+                if locked:lock.release()
                 self._slots.release()

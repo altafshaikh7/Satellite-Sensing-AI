@@ -66,7 +66,7 @@ class ModelInput(Contract):
     source_resolution: tuple[Finite,Finite] | None = None
     resolution_notes: str = Field(min_length=1)
     color_space: Literal['sRGB','sensor_rgb'] | None = None
-    sar_representation: Literal['linear_amplitude','linear_power','db'] | None = None
+    sar_representation: Literal['linear_amplitude','linear_power','db','encoded_uint8'] | None = None
     scaling: Scaling
     nodata_policy: Literal['reject','mask'] = 'reject'
 
@@ -191,6 +191,10 @@ class InferenceRequest(Contract):
     question: str | None = Field(default=None,min_length=1,max_length=4096)
     answer_kind: Literal['free_text','binary','mcq'] = 'free_text'
     options: list[str] = Field(default_factory=list,max_length=32)
+
+    fusion_task: Literal['binary','mcq','diagnostic','caption','official_caption'] | None = None
+    prealigned: bool = Field(default=False,strict=True)
+    encoded_order_confirmed: bool = Field(default=False,strict=True)
 
     @model_validator(mode='after')
     def question_contract(self):

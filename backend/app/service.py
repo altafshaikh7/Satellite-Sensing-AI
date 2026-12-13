@@ -20,10 +20,19 @@ class Query(Contract):
     image_ids: list[str] = Field(min_length=1,max_length=2)
     answer_kind: Literal['free_text','binary','mcq'] = 'free_text'
     options: list[str] = Field(default_factory=list,max_length=32)
-    task: Literal['vqa','change_vqa','change_detection','sar_interpretation'] | None = None
+    task: Literal['vqa','change_vqa','change_detection','sar_interpretation','optical_sar'] | None = None
+    fusion_task: Literal['binary','mcq','diagnostic','caption','official_caption'] | None = None
+    prealigned: bool = Field(default=False,strict=True)
+    encoded_order_confirmed: bool = Field(default=False,strict=True)
+
 
     @model_validator(mode='after')
     def require_question(self):
+        if self.task=='optical_sar':
+            if not self.fusion_task or self.answer_kind!='free_text' or self.options:
+                raise ValueError('Specify the Fusion task and include any choices in the question.')
+        elif self.fusion_task or self.prealigned or self.encoded_order_confirmed:
+            raise ValueError('Fusion flags require the explicit optical_sar task.')
         if self.task!='change_detection' and (not self.question or not self.question.strip()):
             raise ValueError('This task requires a nonblank question.')
         return self
@@ -111,7 +120,10 @@ class AnalysisService:
             try:
                 paired=task in ('change_detection','change_vqa','optical_sar')
                 if len(manifests)!=(2 if paired else 1):raise PipelineError('INPUT_COUNT','Task needs a single image or its explicit ordered pair.')
-                if paired:
+                if task=='optical_sar':
+                    from backend.app.ai.fusion import prepare, confirm
+                    confirm(query,prepare(manifests))
+                elif paired:
                     checked=validate_pair([ValidationResult(metadata=m.file_metadata) for m in manifests],workflow='optical_sar' if task=='optical_sar' else 'bitemporal')
                     if checked.status!=PairStatus.COMPATIBLE:raise PipelineError('PAIR_INCOMPATIBLE','Pair metadata or alignment is incompatible.')
                 if task=='sar_interpretation' and manifests[0].file_metadata.modality!='sar':raise PipelineError('MODALITY_MISMATCH','SAR input required.')
@@ -130,7 +142,8 @@ class AnalysisService:
                     card=self.registry.record(selected['model_id'],selected['version'])['metadata']
                     req=InferenceRequest(model_id=card['model_id'],model_version=card['version'],task=task,
                         preprocessing_version=card['preprocessing_version'],question=query.question,
-                        answer_kind=query.answer_kind,options=query.options)
+                        answer_kind=query.answer_kind,options=query.options,fusion_task=query.fusion_task,
+                        prealigned=query.prealigned,encoded_order_confirmed=query.encoded_order_confirmed)
                     job=Job(operation='infer',image_ids=query.image_ids,inference=self.registry.pin(req))
                 step['job']=job.model_dump(mode='json')
             except PipelineError as exc:step['error']={'code':exc.code,'message':str(exc)}

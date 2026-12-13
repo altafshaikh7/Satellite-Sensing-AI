@@ -87,6 +87,13 @@ def availability(card, approval, *, catalog):
         from .lora import validate_card
         try:validate_card(card)
         except PipelineError as exc:reasons.append(exc.code+': '+str(exc))
+    if card.adapter_id=='fusion_v1':
+        from .fusion_release import inventory, MODEL, ADAPTER, MANIFEST, WEIGHTS, INDEX
+        if (card.model_id!=MODEL or card.tasks!=['optical_sar'] or card.version!='1.0.0'
+                or {f.path:f.sha256 for f in card.files}!={WEIGHTS:ADAPTER,INDEX:MANIFEST}):
+            reasons.append('Unexpected Fusion V1 identity.')
+        try:inventory()
+        except (OSError,ValueError):reasons.append('Private Fusion V1 release unavailable.')
     if card.adapter_id=='sar_lora_v1':
         from .sar import MODEL, REVISION, MANIFEST
         if (card.model_id!=MODEL or card.tasks!=['sar_interpretation'] or card.provenance.base_model_revision!=REVISION

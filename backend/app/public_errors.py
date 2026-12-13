@@ -1,5 +1,12 @@
 """Fixed public explanations; never forward decoder messages or local paths."""
 MESSAGES={
+    'FUSION_GRID':'Use identical georeferenced grids or explicitly confirm two pre-aligned plain TIFFs.',
+    'FUSION_FORMAT':'Use 120 x 120 encoded uint8 optical RGB and SAR VV/VH TIFFs without NoData or invalid pixels.',
+    'FUSION_BANDS':'Confirm optical B04/B03/B02 and SAR VV/VH order. Remove conflicting band metadata at the source.',
+    'FUSION_MEAN':'The third SAR channel must equal floor((VV + VH) / 2).',
+    'FUSION_QUERY':'Select a Fusion task and enter a short question without template markup.',
+    'FUSION_WORKER':'Fusion inference failed. Check the isolated runtime, then retry.',
+    'MODEL_MEMORY':'Device memory exhausted. Retry on CPU.',
     'IMAGE_REFERENCED':'This image is referenced by a saved plan or job, including previews. Deletion is blocked to preserve historical evidence.',
     'IMAGE_DELETED':'This image was deleted or is awaiting deletion cleanup. Choose another upload.',
     'IMAGE_DELETE_PENDING':'Deletion cleanup is incomplete. Retry Delete Image. This image cannot be used meanwhile.',

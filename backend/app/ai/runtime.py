@@ -36,7 +36,8 @@ def adapter_catalog(approval):
     from .lora import SmolVLMLoraAdapter
     from .change import CDV1Adapter
     from .sar import SARAdapter
-    return MappingProxyType({**ADAPTERS,'smolvlm_merged_cpu_v1':SmolVLMAdapter,'smolvlm_lora_cpu_v1':SmolVLMLoraAdapter,'siamese_unet_cd_v1':CDV1Adapter,'sar_lora_v1':SARAdapter})
+    from .fusion import FusionAdapter
+    return MappingProxyType({**ADAPTERS,'fusion_v1':FusionAdapter,'smolvlm_merged_cpu_v1':SmolVLMAdapter,'smolvlm_lora_cpu_v1':SmolVLMLoraAdapter,'siamese_unet_cd_v1':CDV1Adapter,'sar_lora_v1':SARAdapter})
 
 
 def check_request(request,card,digest_value):
@@ -53,21 +54,22 @@ def invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest, d
         device=os.environ.get('SATQUERY_DEVICE','cpu')
         if device not in ('cpu','cuda'):
             raise PipelineError('MODEL_DEVICE','Invalid operator device.')
-        if device=='cuda':
+        local_cuda=device=='cuda' and getattr(card,'adapter_id',None)!='fusion_v1'
+        if local_cuda:
             import torch
-            if not torch.cuda.is_available() or card.adapter_id not in ('smolvlm_lora_cpu_v1','siamese_unet_cd_v1','sar_lora_v1'):
+            if not torch.cuda.is_available() or card is None or card.adapter_id not in ('smolvlm_lora_cpu_v1','siamese_unet_cd_v1','sar_lora_v1'):
                 raise PipelineError('MODEL_DEVICE','CUDA unavailable for this adapter. Relaunch in CPU mode.')
             torch.cuda.reset_peak_memory_stats()
         loaded=time.perf_counter()
         adapter.load(card,directory)
-        if device=='cuda':
+        if local_cuda:
             adapter.model.to(device)
             adapter.environment['device']=device
             torch.cuda.synchronize()
         if hasattr(adapter,'environment'):
             adapter.environment['runtime_load_seconds']=str(time.perf_counter()-loaded)
         raw=adapter.infer(request,arrays)
-        if device=='cuda':
+        if local_cuda:
             torch.cuda.synchronize()
             adapter.environment['peak_cuda_allocated_bytes']=str(torch.cuda.max_memory_allocated())
         artifacts=[];masks=None;report=None
@@ -123,8 +125,15 @@ def execute_inference(job,payload):
     catalog=adapter_catalog(approval)
     reasons=availability(card,approval,catalog=catalog)
     if reasons:raise PipelineError('MODEL_UNAVAILABLE',' '.join(reasons))
-    arrays=[read_prepared(path,recipe,limits=budgets.raster,registry=registry) for path,recipe in zip(payload['paths'],prepared,strict=True)]
-    prediction,artifacts,report=invoke_adapter(catalog[card.adapter_id](),request,card,approval,arrays,prepared,model_digest,directory,
+    if card.adapter_id=='fusion_v1':
+        from .fusion import pixels,confirm,FusionAdapter
+        confirm(request,prepared)
+        arrays=[(pixels(path,r,budgets.raster,registry),r) for path,r in zip(payload['paths'],prepared,strict=True)]
+        adapter=FusionAdapter(inside(root,Path(payload['output'])))
+    else:
+        adapter=catalog[card.adapter_id]()
+        arrays=[read_prepared(path,recipe,limits=budgets.raster,registry=registry) for path,recipe in zip(payload['paths'],prepared,strict=True)]
+    prediction,artifacts,report=invoke_adapter(adapter,request,card,approval,arrays,prepared,model_digest,directory,
         output=inside(root,Path(payload['output'])),max_bytes=budgets.max_output_bytes)
     inspect_artifacts(card,directory,deadline=deadline)
     for manifest,path in zip(manifests,payload['paths'],strict=True):
