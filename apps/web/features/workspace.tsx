@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {useSession,download} from '../components/session';
+import {useSession} from '../components/session';
 import {FileDropzone} from '../components/upload';
 import {ImageViewer} from '../components/viewer';
 import {PageHeader,JsonDetails} from '../components/ui';

@@ -3,7 +3,6 @@ import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {useSession,download} from '../components/session';
 import {PageHeader,JsonDetails,ResourceState,useResource} from '../components/ui';
-import {FileDropzone} from '../components/upload';
 import {ImageViewer} from '../components/viewer';
 import {MetadataPanel} from './workspace';
 import {AnalysisResult} from '../components/results';
