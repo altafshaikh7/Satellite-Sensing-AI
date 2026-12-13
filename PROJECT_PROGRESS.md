@@ -37,7 +37,7 @@ RAM/disk/VRAM availability is a point-in-time observation, not guaranteed capaci
 | node --version | v24.21.0 | VERIFIED executable; project build untested |
 | npm --version | 11.19.0 | VERIFIED executable; install untested |
 | python --version | Python 3.14.7 | VERIFIED executable |
-| sys.executable | C:\Users\Altaf Shaikh\AppData\Local\Programs\Python\Python314\python.exe | VERIFIED active interpreter |
+| sys.executable | %USERPROFILE%\AppData\Local\Programs\Python\Python314\python.exe | VERIFIED active interpreter |
 | pip --version | pip 26.2.1 from Python310/lib/site-packages/pip, reports Python 3.10 | VERIFIED command; mismatches active Python |
 | python -m pip --version | No module named pip | BLOCKED active-interpreter package management |
 | py -0p | Only Python 3.14 registered, marked default | VERIFIED launcher observation; does not prove no other executable exists |
@@ -1685,3 +1685,15 @@ Phase O/P file inventory:
 - `README.md`
 - `docs/EXECUTION_RESUME_STATE.md`
 - `PROJECT_PROGRESS.md`
+
+### Fusion V1 — 2026-12-13 final verification
+
+VERIFIED for experimental private application execution; R07 and scientific acceptance remain IN_PROGRESS. Five trained specialists ran through Edge and FastAPI on CUDA. Fusion checkpoint 3612 also ran on CPU. Final pytest (-q tests --basetemp=.cache/fusion-v1/t4 --tb=short --junitxml=.cache/fusion-v1/final.xml): 560 passed, 0 failed/errors/skipped, 5 warnings (duplicate ZIP and four unreferenced fixtures), 327.62 s. TypeScript, production build, pinned Oxlint (40 files, no warnings/errors), all three pip checks, 95 responsive checks and five isolated UX modules passed. The full regression includes the 14 new Fusion tests.
+
+Final CPU .cache/fusion-cpu-1797177555781 PASS (five real jobs on final build, no HTTP or page errors); CUDA .cache/fusion-cuda-1797177175748 PASS (nine jobs before final checkbox styling and unused import cleanup). Earlier successful CPU 1797177046211 also retained. 31 release files rehashed after the last run. Confirmed real cancellation, recovery, private report ownership and cleanup. No additional training or weight changes. Do not reimport existing private registration. The integration run did not publish code or deploy the application.
+
+Synthetic Fusion diagnostic VV classified high despite measured mean 126.7225 below 141. No approved real encoded Fusion pair found; next scientific action is independent permission-reviewed paired validation and ablation testing, not a production release. Earlier model limitations remain. See [the report](docs/FUSION_V1_FINAL_INTEGRATION_REPORT.md) for file inventory, procedures, timings, failed attempts and limitations.
+
+### 2026-12-13 — source release review
+
+VERIFIED locally against base 5db3bd1: 20 modified and nine new paths reviewed, no initial staged changes. README.md now distinguishes the five private workflows, prior evaluation metrics and scientific limits. Checked saved final.xml (560 passed) and three successful browser receipts (5 + 9 + 5 jobs). The 95 responsive checks are historical integration evidence. No evaluation or training rerun. Public source excludes private artifacts; local evidence remains under ignored storage. R07 remains IN_PROGRESS. Use git fetch origin and compare HEAD with origin/main to verify publication; publication does not deploy the application.

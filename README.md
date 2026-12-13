@@ -1,10 +1,82 @@
-SatQuery-Ai
+# SatQuery AI — Satellite Sensing AI
 
+A local research application for ISRO/SIH problem statement 26167. Ask questions about satellite imagery, compare dates, or inspect predicted change masks. Five trained specialists ran on the private installation. **This repository distributes application code, not trained weights, datasets, approvals or a hosted service.** Without approved artifacts the interface reports unavailable models.
 
-### Private CD-V1 change detection
+## Models and supported inputs
 
-The Change Detection page accepts a dated, aligned pair of native 512 × 512 optical RGB GeoTIFFs with uint8 samples. A separately provisioned and approved CD-V1 release produces a predicted mask, an AFTER overlay, valid-pixel counts and authenticated downloads. The model weights are private. [Setup and limitations](docs/CD_V1_INTEGRATION_VERIFICATION.md) · [Three-model test evidence](docs/THREE_MODEL_END_TO_END_VERIFICATION.md).
+| Specialist | Input in the analysis page | Output |
+|---|---|---|
+| Optical V4 | One identified optical RGB TIFF or GeoTIFF | Image question answering and descriptions |
+| CDVQA V1 | Compatible optical pair in dated BEFORE → AFTER order | Question answering about change |
+| CD-V1 | Aligned, dated uint8 optical RGB pair; native 512 × 512 or bounded tiling from 512 to 896 pixels per axis | Binary change mask, AFTER overlay, valid-pixel statistics and downloads |
+| SAR-V1 | One tagged 64 × 64 Sentinel-1 float32 VV/VH patch in calibrated dB, EuroSAT-SAR or S1_GRD_LC | Scene questions |
+| Optical–SAR Fusion V1 | Two encoded 120 × 120 uint8 patches: optical B04/B03/B02 first, then SAR VV/VH | Binary, multiple choice, diagnostic, caption or official caption |
 
-### Private research workflow update
+**Fusion V1 is an experimental research prototype.** Confirm the encoded band order. An optional third SAR channel must equal the floored mean of VV and VH; it is not a physical band. Both patches must have valid pixels and matching grids, or be plain TIFFs explicitly confirmed as already aligned. Grid agreement cannot prove physical co-registration. The SAR-V1 dB patch is not interchangeable with a Fusion input. Arbitrary raw satellite TIFFs are unsupported; the app does not silently calibrate or resample them for Fusion.
 
-The [local guide](docs/LOCAL_APPLICATION.md) covers Optical V4, CDVQA V1, CD-V1 and SAR-V1. The application supports private operator-reviewed CPU and optional CUDA execution. [Verification evidence](docs/FOUR_MODEL_END_TO_END_VERIFICATION.md) separates runtime behavior from scientific validation. Weights, credentials, approvals and private imagery are excluded. Optical–SAR Fusion remains unavailable.
+## Architecture and inference flow
+
+```text
+Next.js static export • React / TypeScript • local browser session
+  ↓ authenticated same-origin requests
+FastAPI • session and ownership checks • bounded TIFF uploads
+  ↓ SHA-256 staging and signed manifests
+Rasterio / GDAL / pyproj • metadata, bands, masks, grid and date checks
+  ↓ explicit module or bounded query routing
+Model registry • approved version, artifact hashes and preprocessing contract
+  ↓ signed plan and durable SQLite job state
+Monitored raster worker • deadlines, cancellation and memory checks
+  ↓ selected PyTorch specialist
+Optical / CDVQA / CD-V1 / SAR  or  isolated persistent Fusion LoRA worker
+  ↓ validated answer or mask with input and model provenance
+Private results • analysis history • authenticated JSON and artifact downloads
+```
+
+The launcher serves both the frontend and API on loopback. Neural jobs are serialized within the server. Fusion uses a separate private interpreter, reuses its loaded model and releases it when switching specialists. Resource monitoring is not hard OS isolation. [Architecture](docs/ARCHITECTURE.md) · [Model registration](docs/MODEL_INTEGRATION.md)
+
+## Install and run on Windows
+
+For a fresh checkout, install Git, PowerShell, uv and Node.js with npm (tested with Node 24). Run from the repository root:
+
+```powershell
+& .\scripts\setup-environment.ps1
+& .\scripts\install-dependencies.ps1
+& .\.venv\Scripts\python.exe -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu
+& .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-inference-cpu.lock.txt
+& .\.venv\Scripts\python.exe -m pip check
+Push-Location apps/web
+npm.cmd ci
+npm.cmd run typecheck
+npm.cmd run build
+Pop-Location
+& .\scripts\start-local.ps1 -Device cpu
+```
+
+The first launch initializes private local configuration if absent and opens a single-use authenticated link. Do not reinitialize an existing workspace. Stop the launcher before switching devices. For a compatible NVIDIA installation, run the setup once and then start the CUDA launcher:
+
+```powershell
+& .\scripts\setup-gpu.ps1
+& .\scripts\start-local.ps1 -Device cuda
+```
+
+An operator must separately provision and approve the trained models. Follow the [local installation guide](docs/LOCAL_APPLICATION.md#fusion-v1-private-installation) for the Fusion release tree, dedicated Python 3.12 interpreter, environment overrides and import checks. Never import an already registered version again. Keep private data outside the checkout. Select an available module, upload its inputs, choose a query type where applicable, and click Analyze. CD-V1 needs no question.
+
+## Reported model evaluations
+
+These are historical results on different tasks and splits, not fresh evaluations, comparable rankings or confidence scores for a new answer.
+
+| Model and source | Reported result | Interpretation |
+|---|---|---|
+| [Optical V4](docs/TWO_MODEL_VERIFICATION.md) | Internal development binary accuracy 77.89%; caption ROUGE-L F1 54.60% | Generated location, season and area claims can be false. |
+| [CDVQA V1](docs/TWO_MODEL_VERIFICATION.md) | 55% exact match on 400 sampled questions across 255 pairs | [Identical-image controls](docs/COMPLETE_MODEL_AUDIT_AND_VERIFICATION.md) exposed false changes. |
+| [CD-V1](docs/CD_V1_INTEGRATION_VERIFICATION.md) | Internal 968-scene holdout: change IoU 0.45230, F1 0.62287 | Predicted pixels are not surveyed changes. |
+| [SAR-V1](docs/SAR_V1_INTEGRATION_VERIFICATION.md) | 531/800 overall; 431/700 grounded | Positive permanent-water recall was 0/8. |
+| [Fusion V1](docs/FUSION_V1_FINAL_INTEGRATION_REPORT.md) | Independent benchmark: VQA 51.69%, binary 60.22%, MCQ 36.76%; official caption token F1 9.97%, ROUGE-L F1 7.33% | Superiority over single modalities and caption correctness are unverified. |
+
+## Engineering verification — December 13, 2026
+
+**560 Python tests passed**, none failed or skipped. The responsive suite checked 19 routes at five widths (95 checks). Three successful browser sessions completed 19 real inference jobs: two CPU sessions with five Fusion jobs each and one CUDA session with five Fusion jobs plus one job per earlier specialist. Fusion used synthetic TIFFs with actual trained weights. Both devices incorrectly called a SAR mean of 126.7225 high against a threshold of 141. Matching answers demonstrate reproducibility, not accuracy.
+
+[Final report and reproduction commands](docs/FUSION_V1_FINAL_INTEGRATION_REPORT.md) · [Four-model evidence](docs/FOUR_MODEL_END_TO_END_VERIFICATION.md) · [ISRO requirements](docs/ISRO_REQUIREMENTS.md)
+
+Scientific acceptance remains open, including permission-reviewed real Fusion pairs, independent sensor transfer, calibration and evaluation on unseen ISRO imagery.

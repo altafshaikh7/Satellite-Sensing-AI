@@ -416,3 +416,45 @@ Use the browser opened by the launcher. The one-time launch link is private. Che
 4. SAR Analysis, upload phase-p/sar_sample_a.tif or sar_sample_b.tif. Ask "What is the primary scene category in this SAR image?" and click Analyze SAR Image. Reuse the selected image for "Is this a forest?" Check history and download the JSON report. The example inputs are private holdout conversions. Never invent tags for unknown data. See SAR_V1_INTEGRATION_VERIFICATION.md.
 
 Missing private resources, incompatible dependencies or approvals must block execution. For unavailable CUDA or device memory errors, stop the GPU server and explicitly relaunch on CPU. Large artifact verification and cold workers can take time. Check existing analysis status before resubmitting.
+
+## Fusion V1 private installation
+
+Current as of 2026-12-13. Use the existing private Windows workspace. Earlier model counts above are historical. The source repository does not include trained weights, access credentials or datasets.
+
+1. Use the repository Python 3.12 environment and the existing separately provisioned CUDA environment. Use the checked-in project dependency specifications for the main installation. Install web packages with `npm.cmd ci` in apps/web on a **new** checkout; run `npm.cmd run build` there. The launcher serves the static export and API together.
+2. The private operator supplies the approved standalone tree, including its interpreter, as a sibling of the repository under SatQuery-ModelVault/Fusion-V1. Override with an absolute local directory in SATQUERY_FUSION_ROOT. Never accept this setting from an HTTP request. The sample .env.example is documentation; set variables in the launcher process. Use the verified Python 3.12.14 environment with torch 2.11.0+cu128, torchvision 0.26.0+cu128, Rasterio 1.5.2 and the standalone requirements-inference.txt. Do not install this stack into the application interpreter. Verify a relocated environment before use.
+3. Existing operator registration is complete on the tested installation. **Do not reimport** or replace secrets. For a new installation only, use the following from the repository after private provisioning and initializing the local workspace once:
+
+```powershell
+$env:SATQUERY_FUSION_ROOT = (Resolve-Path '..\SatQuery-ModelVault\Fusion-V1').Path
+$source = Join-Path $env:SATQUERY_FUSION_ROOT 'standalone_release\model'
+& .\.venv\Scripts\python.exe -m backend.app.ai.fusion_release .cache/fusion-v1
+& .\.venv\Scripts\python.exe scripts/verify-fusion-worker.py
+# Stop for operator review of license, source, release hashes, runtime parity and private execution.
+# Only import with a separately reviewed approval.json based on approval.pending.json.
+& .\.venv\Scripts\python.exe -m backend.app.local import-model --source $source --manifest .cache/fusion-v1/metadata.json --approval .cache/fusion-v1/approval.json
+```
+
+Review must identify the reviewer and reference, and explicitly approve the license, trained export, runtime and execution. Do not approve calibration. Keep approval files under ignored private storage. The source is restricted to a specific standalone release; no public redistribution is authorized.
+
+### Start and use
+
+```powershell
+& .\scripts\start-local.ps1 -Device cpu
+# Or, after stopping the CPU launcher:
+& .\scripts\start-local.ps1 -Device cuda
+```
+
+Use one server at a time. Optional SATQUERY_FUSION_CPU_FALLBACK=1 permits one CPU retry on recognized CUDA memory exhaustion. Default is off. Device selection is operator-controlled. Use the one-time authenticated browser launch.
+
+| Module | Workflow |
+|---|---|
+| Optical V4 | One identified optical RGB image, natural-language question. |
+| Change VQA | Two compatible optical images in chronological order, question. |
+| CD-V1 | Aligned, dated uint8 optical RGB pair, native 512 or bounded tiled dimensions through 896. Review predicted mask and counts. |
+| SAR-V1 | One tagged 64 × 64 float32 VV/VH Sentinel-1 dB patch, scene question. |
+| Fusion V1 | Encoded uint8 optical B04/B03/B02 then SAR VV/VH, each 120 × 120. Optional encoded SAR band 3 must equal floor((VV + VH)/2). |
+
+For Fusion select binary, mcq (include choices in the question), diagnostic, caption or official_caption. Confirm the encoding and order; both plain TIFF inputs require separate confirmation of prior alignment. Ask a short question (up to 1,500 UTF-8 bytes, no template markup) and click Analyze Fusion. Inspect device, time, alignment and raw answer. Download the JSON report or reopen Results. The SAR preview can be a first-band visualization. Do not use the SAR-V1 physical dB input as a Fusion patch.
+
+Unavailable: check local registry approval, manifest, paths, interpreter and the launch environment. Shifted/grid error: check native CRS and transform or supply correctly prepared patches; no silent resampling. Data error: verify dimensions, band tags, scale, NoData, mask and third channel. Memory error: stop and relaunch on CPU. Worker failure: verify dependencies and the pinned inventory; a subsequent request starts a fresh engine. Never resolve errors by editing weights or disabling approval. See [verification and test commands](FUSION_V1_FINAL_INTEGRATION_REPORT.md).

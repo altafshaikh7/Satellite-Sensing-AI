@@ -40,7 +40,7 @@ Future directories: `apps/web`, `services/api`, `packages/contracts`, `ml`, `eva
 
 Decision: plan native Windows execution first. Docker client 29.8.0 still cannot connect to the desktop-linux named pipe; it is optional later, after an authorized Docker Desktop/WSL2 engine setup and a successful container smoke test. Do not change services, BIOS virtualization, WSL or system PATH during Phase 0. Docker GPU support remains untested.
 
-The active interpreter is `C:\Users\Altaf Shaikh\AppData\Local\Programs\Python\Python314\python.exe` (3.14.7). Its `python -m pip` fails. Standalone `pip.exe` belongs to Python310/Scripts and reports Python 3.10; the expected Python310/python.exe does not exist at that path. Treat this as an orphan/mismatched package command, not a valid project environment. Python314 has venv and ensurepip with bundled pip 26.2.1 available, but neither was used to change the system.
+The active interpreter is `%USERPROFILE%\AppData\Local\Programs\Python\Python314\python.exe` (3.14.7). Its `python -m pip` fails. Standalone `pip.exe` belongs to Python310/Scripts and reports Python 3.10; the expected Python310/python.exe does not exist at that path. Treat this as an orphan/mismatched package command, not a valid project environment. Python314 has venv and ensurepip with bundled pip 26.2.1 available, but neither was used to change the system.
 
 Preferred Phase 1 baseline: isolated 64-bit Python 3.12, exact patch and installer checksum recorded when acquired. Current PyPI metadata on 2026-11-13 reports torch 2.15.0 (requires Python >=3.11) and rasterio 1.5.2 (>=3.12), each with a cp312 Windows amd64 wheel. These are compatibility observations, not dependency selections or proof of their combined operation. Audit configilm/timm/reBEN and all transitive requirements before locking versions; CUDA wheel availability must be verified separately from the generic PyPI torch wheel.
 
@@ -381,3 +381,21 @@ Explicit change_detection plans omit the question. Change VQA still requires one
 The explicit sar_interpretation task passes through Query, owner lookup, Sentinel-1 contract validation, matching approved registered exports, pinned plans, signed job state, isolated worker and normal evidence, report and history endpoints. Resolution omits incompatible artifacts before expensive hashing. The public candidate listing still checks every registration. Worker validation verifies staged bytes, raster metadata and managed model files before load and after execution. No model paths, device names or executable hooks accepted from job callers. SAR inference uses calibrated arrays directly, independent of the preview. CD-V1 uses bounded windows on the input grid. Fusion remains disabled.
 
 Operator-selected device is process-wide. Existing immutable CPU cards stay pinned. Only the reviewed three adapter types can use the exact 2.9.1+cu126 substitution for 2.9.1+cpu. CUDA requires an available device and a single job slot. A worker owns one model for one job, moves weights and inputs together and releases them on exit. Device and timings in prediction provenance reflect runtime rather than card defaults. Peak allocated CUDA bytes exclude non-PyTorch use. No hard GPU quota or automatic CPU retry. Use one local server at a time.
+
+### Experimental Fusion V1 — 2026-12-13
+
+```text
+Next.js /analysis/fusion/ (ordered encoded patches + question)
+  ↓ authenticated same-origin FastAPI
+Owned staged TIFF manifests and previews
+  ↓ explicit optical_sar plan and operator-approved registry card
+Signed analysis / durable job / monitored raster subprocess
+  ↓ exact grids or confirmed plain alignment, valid pixels, encoded RGB + pseudo-RGB
+Attempt-local bounded JSON → parent inference lock
+  ↓ private stdin/stdout, no executable or file path in user input
+Isolated Fusion Python process → pinned FusionV1 → two images / 128 tokens
+  ↓ raw generation + device, task, timing, release and input hashes
+Validated prediction → signed outcome → history / report / Next.js
+```
+
+The application process serializes neural inference, reuses the dedicated engine across Fusion questions and stops it before running another specialist. The normal per-store worker lease stays active. This is a single-launcher design, not a cross-host GPU scheduler. A failed exchange, cancellation or deadline terminates the dedicated process. Normal shutdown uses an exit handler; parent pipe EOF ends idle service. Verification occurs at export and cold worker initialization. The signed registry stores an adapter copy and the manifest binding the external release; the interpreter remains trusted operator infrastructure. See [Fusion report](FUSION_V1_FINAL_INTEGRATION_REPORT.md).

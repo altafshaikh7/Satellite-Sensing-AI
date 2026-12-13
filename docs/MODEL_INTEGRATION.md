@@ -328,3 +328,7 @@ The third registered model satquery-cd-v1 1.0.0 uses the siamese_unet_cd_v1 adap
 ### December 2026 extension
 
 The reviewed SAR-V1 specialist is documented in [SAR verification](SAR_V1_INTEGRATION_VERIFICATION.md). Use the signed local importer and explicit SAR analysis task. Registry and worker checks remain mandatory. Do not infer installed availability from this source tree. The operator launcher supports an isolated CUDA runtime and bounded CD-V1 tiling. See [four-model evidence](FOUR_MODEL_END_TO_END_VERIFICATION.md) for the test matrix and [CD verification](CD_V1_INTEGRATION_VERIFICATION.md) for limits. Earlier CPU-only and exact-size descriptions apply to the original cards. The operator launcher extends them without mutating signed records.
+
+### Fifth registered specialist — experimental only
+
+`satquery-fusion-v1@1.0.0` uses `fusion_v1`, task `optical_sar`. The two expected inputs are encoded optical and encoded radar, not SAR-V1 dB data. Include the chosen `fusion_task` and the signed plan declarations described in [the operator guide](LOCAL_APPLICATION.md). The registry holds hash-pinned adapter and standalone index; the reviewed isolated interpreter verifies the complete private inventory before loading. Use the existing local import-model gate. No HTTP model import, model ZIP extraction, arbitrary model code selection or scientific approval is provided. See [evidence](FUSION_V1_FINAL_INTEGRATION_REPORT.md).

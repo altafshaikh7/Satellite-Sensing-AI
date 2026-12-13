@@ -1,0 +1,21 @@
+# Fusion V1 recovery log — 2026-12-13
+
+IN_PROGRESS. Clean main at 5db3bd1. Inspected signed plans, job runner, registry, preprocessing, analysis UI, existing browser tests and private release. Python hashlib matched b72194255ead63a5d46448e32a506773faf49f5d23696c6f029643c23605155f and all 31 files. Historical CPU/CUDA reports each show 4 inference and 4 refusal passes; TIFF report 8 refusals and 4 GPU passes. Synthetic only. Next: private registration and dedicated interpreter bridge through existing workers. R07 remains IN_PROGRESS.
+
+IMPLEMENTED_UNVERIFIED. Added fusion_release, fusion, fusion_pool and fusion_worker; extended schemas, planner, registry, runtime, runner, preprocessing, errors, analysis and browser smoke. Private import-model initially refused ../; canonical absolute source registered successfully, digest 8f5a13d4913d078b077adff727d742ae250f37cabe82ee9fffa241244439a87c. Do not reimport. npm run build/typecheck passed. First pytest 431 passed, 75 failures and 40 errors with long Windows sandbox paths. Short --basetemp rerun: .cache/fusion-v1/reg2.log. CPU browser 1797176883583 failed on Windows getpass.getuser in torch because the environment omitted USERNAME. Corrected allowlist. Next verify browser retries, dedicated tests and regression evidence.
+
+### 2026-12-13 — verification checkpoint
+
+CPU 1797177046211 PASS: five actual browser generations; CUDA 1797177175748 five Fusion answers saved and switching through prior models. Synthetic VV mean 126.7225 below threshold 141: both models said high; do not mark science verified. First regression retry 545 passed / one failed (missing card before CUDA refusal). Corrected runtime guard; SAR test and 14 new Fusion tests all passed. npm lint missing, pinned Oxlint corrected two unused imports and now 0 warnings/0 errors. 95 responsive checks and isolated analysis UX PASS. scripts/verify-fusion-worker.py verified a real worker reaped on deadline/control signal and restarted for SAR RGB. Check .cache/fusion-v1/final.log, api.log and CUDA evidence before final status. Rebuild after checkbox CSS and unused-import cleanup. No publication requested.
+
+### Validated CUDA switching
+
+CUDA 1797177175748 ended PASS, 9 real jobs, no HTTP/page errors. FastAPI two-user plain pair recovery, real cancellation and cleanup PASS. 31 files rehashed successfully after CPU/CUDA. All three pip checks clean. Final npm build, typecheck and Oxlint passed after checkbox CSS and imported symbol cleanup. Inspect .cache/fusion-cpu-1797177555781 for final rendering and .cache/fusion-v1/final.xml for complete pytest counts. See FUSION_V1_FINAL_INTEGRATION_REPORT.md for reproduction commands.
+
+### Fusion V1 — 2026-12-13 final verification
+
+VERIFIED for experimental private application execution; R07 and scientific acceptance remain IN_PROGRESS. Five trained specialists ran through Edge and FastAPI on CUDA. Fusion checkpoint 3612 also ran on CPU. Final pytest (-q tests --basetemp=.cache/fusion-v1/t4 --tb=short --junitxml=.cache/fusion-v1/final.xml): 560 passed, 0 failed/errors/skipped, 5 warnings (duplicate ZIP and four unreferenced fixtures), 327.62 s. TypeScript, production build, pinned Oxlint (40 files, no warnings/errors), all three pip checks, 95 responsive checks and five isolated UX modules passed. The full regression includes the 14 new Fusion tests.
+
+Final CPU .cache/fusion-cpu-1797177555781 PASS (five real jobs on final build, no HTTP or page errors); CUDA .cache/fusion-cuda-1797177175748 PASS (nine jobs before final checkbox styling and unused import cleanup). Earlier successful CPU 1797177046211 also retained. 31 release files rehashed after the last run. Confirmed real cancellation, recovery, private report ownership and cleanup. No additional training or weight changes. Do not reimport existing private registration. The integration run did not publish code or deploy the application.
+
+Synthetic Fusion diagnostic VV classified high despite measured mean 126.7225 below 141. No approved real encoded Fusion pair found; next scientific action is independent permission-reviewed paired validation and ablation testing, not a production release. Earlier model limitations remain. See FUSION_V1_FINAL_INTEGRATION_REPORT.md for file inventory, procedures, timings, failed attempts and limitations.
