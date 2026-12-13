@@ -95,6 +95,25 @@ __pycache__/
 
 # Local Kaggle datasets, checkpoints and recovery files
 /kaggle-debug/
+.venv-fusion/
+SatQuery-ModelVault/
+standalone_release/
+evaluation_backup/
+training_backup/
+*.jsonl
+local_tests/
+approval.json
+launch-url.txt
+report_screenshots/
+screenshots/
+evidence.json
+evaluation_journals/
+.venv-*/
+*.bin
+*.weights
+*.7z
+*.rar
+access-token.txt
 
 # Unused local duplicate of the tracked navbar logo
 /apps/web/public/illustrations/logo/
