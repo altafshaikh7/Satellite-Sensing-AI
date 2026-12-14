@@ -12,12 +12,24 @@ def validate_ndvi(metadata,kind="ndvi"):
     if any(np.dtype(b.dtype).kind=='c' for b in metadata.bands):
         raise PipelineError('COMPLEX_SAMPLES','Reflectance indices require real samples; complex-to-power conversion is not implicit.')
     tags={k.upper():v for k,v in metadata.tags.items()}
-    names=[b.description or b.tags.get('BAND_NAME') for b in metadata.bands]
+    names=[]
+    for band in metadata.bands:
+        labels={value.strip().upper() for value in (band.description,band.tags.get('BAND_NAME')) if value}
+        if len(labels)>1 and labels.intersection({visible,'B08'}):
+            raise PipelineError(kind.upper()+'_BANDS','Conflicting spectral band identities.')
+        names.append(next(iter(labels)) if len(labels)==1 else None)
     if metadata.modality!='multispectral' or names.count(visible)!=1 or names.count('B08')!=1:
         raise PipelineError(kind.upper()+'_BANDS',f'{kind.upper()} requires uniquely identified Sentinel-2 {visible} and B08 bands on the same grid.')
-    if tags.get('RADIOMETRIC_UNIT')!='surface_reflectance' or not tags.get('CALIBRATION_REFERENCE'):
+    if tags.get('RADIOMETRIC_UNIT')!='surface_reflectance' or not tags.get('CALIBRATION_REFERENCE','').strip():
         raise PipelineError(kind.upper()+'_CALIBRATION','Observed surface-reflectance units and a calibration reference are required; no calibration is invented.')
-    return [names.index(visible)+1,names.index('B08')+1]
+    indices=[names.index(visible)+1,names.index('B08')+1]
+    for index in indices:
+        band=metadata.bands[index-1]
+        units=[u.strip().lower() for u in (band.unit,band.tags.get('RADIOMETRIC_UNIT')) if u]
+        if (any(u not in {'1','unitless','dimensionless','surface_reflectance','reflectance'} for u in units)
+                or not np.isfinite([band.scale,band.offset]).all() or band.scale<=0):
+            raise PipelineError(kind.upper()+'_CALIBRATION','Conflicting band units or invalid reflectance scaling.')
+    return indices
 
 
 def ndvi_summary(path,limits,registry,kind="ndvi"):
