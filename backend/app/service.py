@@ -42,6 +42,35 @@ def clauses(text):
     return [part.strip() for part in re.split(r'\s+(?:and then|then)\s+|;',text.strip(),flags=re.I)]
 
 
+SPECTRAL = {'ndvi','ndwi','mndwi','ndbi','savi','evi','nbr','ndre','true_color','false_color','delta_ndvi'}
+
+
+def spectral_intent(clause):
+    indices=set(re.findall(r'\b(ndvi|ndwi|mndwi|ndbi|savi|evi|nbr|ndre)\b',clause))
+    for color in ('true','false'):
+        if re.search(r'\b'+color+r'[- ]colou?r\b',clause):
+            indices.add(color+'_color')
+    if re.search(r'\b(dense vegetation|vegetation[- ]index|vegetation conditions)\b',clause):
+        indices.add('ndvi')
+    if 'water' in clause and 'spectral' in clause and not indices:
+        indices.add('ndwi')
+    if indices=={'ndvi'} and re.search(r'\b(compare|between|delta|difference)\b',clause):
+        return {'delta_ndvi'}
+    return indices
+
+
+def spectral_threshold(prompt):
+    text=prompt.lower().rstrip(" ?.!")
+    if '%' in text or re.search(r'\b(?:below|less than|at least|at most|under)\b',text):
+        raise PipelineError('INVALID_THRESHOLD','Only a single strict upper exceedance is supported.')
+    match=re.search(r'(?:\b(?:above|exceeding|greater than|over)\s*|>\s*)(-?(?:\d+(?:\.\d+)?|\.\d+))(?![\w.%])',text)
+    if match and -2<=float(match[1])<=2 and len(re.findall(r'[-+]?(?:\d*\.)?\d+',text))==1:
+        return float(match[1])
+    if re.search(r'[<>%]|\b(percentage|threshold|above|below|exceeding|greater than)\b',text):
+        raise PipelineError('INVALID_THRESHOLD','Specify a numeric threshold such as NDVI above 0.5.')
+    return None
+
+
 def classify(text):
     """Conservative lexical routing, with explicit ambiguity rather than guesses."""
     text=text.strip().lower()
@@ -55,6 +84,14 @@ def classify(text):
         # Intent alone does not establish sensor identity or temporal order.
         if re.fullmatch(r'(?:using|in|from) both images,?\s+(?:is|are) [\w -]+ (?:present|visible)\??', clause):
             tasks.append('pair_presence')
+            continue
+        spectral=spectral_intent(clause)
+        if spectral and re.search(r'\b(verified|area in|hectares|square metres|acres)\b',clause):
+            return [],'UNSUPPORTED_QUERY'
+        if spectral and not re.search(r'\b(highlight|locate|outline|bounding box|verified|area in|hectares)\b',clause):
+            if len(spectral)!=1 or re.search(r'\b(fusion|sar|metadata|crs)\b',clause):
+                return [],'AMBIGUOUS_QUERY'
+            tasks.extend(spectral)
             continue
         matches=[]
         for task,pattern in (
@@ -119,6 +156,13 @@ def assessment(result):
     if not result or not result.get('success'):
         return None
     if not result.get('prediction'):
+        if result.get('validation',{}).get('operation') in SPECTRAL:
+            v=result['validation']
+            if not v['valid_pixels']:
+                return 'Abstained. No jointly valid reflectance observations.'
+            if v.get('above_percent') is not None:
+                return f"Measured {v['above_percent']:.2f}% of valid pixels above {v['threshold']}. Exploratory threshold only."
+            return 'Deterministic spectral evidence. High index values alone cannot confirm land-cover identity.'
         if result.get('validation',{}).get('operation')=='statistics':
             return 'Measured raw samples per band. See valid counts and means below. No calibrated backscatter or area inferred.'
         return None
@@ -126,6 +170,10 @@ def assessment(result):
     raw=record['prediction']
     question=(record.get('question') or '').casefold()
     answer=(raw.get('answer') or '').casefold().strip(' .')
+    if raw['task']=='vqa' and 'rural' in question and 'urban' in question and answer not in ('rural','urban'):
+        return 'Abstained. The raw answer does not select rural or urban.'
+    if raw['task']=='vqa' and 'how many' in question and not re.fullmatch('[0-9]+',answer):
+        return 'Abstained. The model did not return an integer count.'
     if raw['task']=='change_vqa' and re.search(r'\b(increased?|grew|grow)\b',question) and re.search(r'\b(decreased?|shrank|shrink)\b',question):
         if not re.fullmatch(r'(increased?|decreased?|(?:remained? )?unchanged)',answer):
             return 'Abstained: the answer does not give one unambiguous change direction.'
@@ -141,7 +189,7 @@ def assessment(result):
     if raw['task']=='change_detection':
         return 'Generic predicted change mask only. Class identity and changed area are not established.'
     if raw['task'] in ('vqa','caption') and re.search(
-            r'\b(?:located in|coordinates?|latitude|longitude|winter|spring|summer|autumn|season|hectares?|acres?|square (?:kilo)?met(?:er|re)s?)\b|\d\s*(?:ha|km²|m²)\b',answer):
+            r'\b(?:located in|finland|ireland|austria|sqm|coordinates?|latitude|longitude|winter|spring|summer|autumn|season|hectares?|acres?|square (?:kilo)?met(?:er|re)s?)\b|\d\s*(?:ha|km²|m²)\b',answer):
         return 'Abstained on location, season or area claims. Check acquisition metadata and independent measurements before citing them.'
     return 'Uncalibrated prediction. Verify location, season, quantities and semantic claims independently.'
 
@@ -192,7 +240,7 @@ class AnalysisService:
         for index,(task,prompt) in enumerate(tasks):
             step={'index':index,'task':task,'depends_on':list(range(index)), 'job':None,'error':None}
             try:
-                paired=task in ('change_detection','change_vqa','optical_sar')
+                paired=task in ('change_detection','change_vqa','optical_sar','delta_ndvi')
                 if len(manifests)!=(2 if paired else 1):raise PipelineError('INPUT_COUNT','Task needs a single image or its explicit ordered pair.')
                 if paired and manifests[0].sha256==manifests[1].sha256 and task=='change_vqa':
                     raise PipelineError('PAIR_INCOMPATIBLE','Identical input bytes cannot establish temporal change. Select two distinct dates.')
@@ -204,10 +252,14 @@ class AnalysisService:
                     if checked.status!=PairStatus.COMPATIBLE:raise PipelineError('PAIR_INCOMPATIBLE','Pair metadata or alignment is incompatible.')
                 if task=='sar_interpretation' and manifests[0].file_metadata.modality!='sar':raise PipelineError('MODALITY_MISMATCH','SAR input required.')
                 if task=='multispectral_interpretation' and manifests[0].file_metadata.modality!='multispectral':raise PipelineError('MODALITY_MISMATCH','Multispectral input required.')
-                if task in ('ndvi','ndwi'):
-                    from backend.app.geospatial.indices import validate_ndvi
-                    validate_ndvi(manifests[0].file_metadata,task)
-                if task in ('inspect','ndvi','ndwi','statistics'):job=Job(operation=task,image_ids=query.image_ids)
+                if task in SPECTRAL:
+                    from backend.app.geospatial.indices import validate_inputs
+                    validate_inputs([m.file_metadata for m in manifests],task)
+                    threshold=spectral_threshold(prompt)
+                    if threshold is not None and task.endswith('_color'):
+                        raise PipelineError('INVALID_THRESHOLD','An index is required for thresholding.')
+                    job=Job(operation=task,image_ids=query.image_ids,threshold=threshold)
+                elif task in ('inspect','statistics'):job=Job(operation=task,image_ids=query.image_ids)
                 else:
                     if task=='sar_interpretation':
                         from backend.app.ai.sar import prepare_sar
@@ -238,9 +290,12 @@ class AnalysisService:
 
     def plan_operation(self,job):
         job=Job.model_validate(job)
-        if job.operation not in ('inspect','statistics','ndvi','ndwi','align','reproject'):
+        if job.operation not in SPECTRAL | {'inspect','statistics','align','reproject'}:
             raise PipelineError('UNSUPPORTED_OPERATION','Explicit raster operations only; inference uses the reviewed query plan.')
         manifests=[self.image(i)[0] for i in job.image_ids]
+        if job.operation in SPECTRAL:
+            from backend.app.geospatial.indices import validate_inputs
+            validate_inputs([m.file_metadata for m in manifests],job.operation)
         if job.operation=='reproject':
             from backend.app.geospatial.reprojection import validate_grid
             validate_grid(job.grid,self.storage.budgets.warp)
