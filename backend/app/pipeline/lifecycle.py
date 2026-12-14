@@ -18,7 +18,7 @@ class Lifecycle:
         self.state = self.storage.state
 
     def get(self, job_id):
-        with self.state.transaction() as db:
+        with self.state.transaction(read_only=True) as db:
             return self.state.job(db,job_id)
 
     def submit(self, job):
