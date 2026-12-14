@@ -7,6 +7,7 @@ import os
 import re
 from pathlib import Path
 import sqlite3
+import stat
 import time
 import uuid
 
@@ -30,15 +31,32 @@ TRANSITIONS = {
 def usage(root):
     """Count every file, including unknown data. Refuse filesystem redirection."""
     totals = {}
-    for base, dirs, files in os.walk(safe_path(root), followlinks=False):
-        for name in dirs+files:
-            safe_path(Path(base)/name)
-        for name in files:
-            path = Path(base)/name
-            try:
-                totals[path.relative_to(root).as_posix()] = path.stat().st_size
-            except FileNotFoundError:
-                pass  # Another managed writer finalized a temporary file.
+    # This runs inside the serialized reservation transaction. Validate the
+    # ancestor chain once per directory and inspect every child without following
+    # links. Do not reuse a cached quota or silently ignore unreadable directories.
+    pending = [safe_path(root)]
+    while pending:
+        base = pending.pop()
+        try:
+            entries = os.scandir(safe_path(base))
+        except FileNotFoundError:
+            if base == root:
+                raise
+            continue  # Concurrent temporary directory finalization.
+        with entries:
+            for entry in entries:
+                try:
+                    info = entry.stat(follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                if (stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400
+                        or ':' in entry.name):
+                    raise PipelineError('UNSAFE_PATH', 'Invalid entry in managed storage.')
+                path = base / entry.name
+                if stat.S_ISDIR(info.st_mode):
+                    pending.append(path)
+                else:
+                    totals[path.relative_to(root).as_posix()] = info.st_size
     return totals
 
 
@@ -240,5 +258,5 @@ class State:
         self.event(db,'release',identity)
 
     def snapshot(self):
-        with self.transaction() as db:
+        with self.transaction(read_only=True) as db:
             return self.accounting(db)
