@@ -130,3 +130,13 @@ private-backups/
 *.sqlite
 *.sqlite3-*
 *.db
+
+# Private hosting configuration and offline recovery material
+/deploy/**/private.json
+/deploy/**/release.json
+/deploy/**/*.env
+/deploy/**/bundle/
+/deploy/**/snapshots/
+*.p12
+*.pfx
+*.csr
