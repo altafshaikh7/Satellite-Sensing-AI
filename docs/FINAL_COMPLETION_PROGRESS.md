@@ -33,3 +33,7 @@ VERIFIED two strict post-fix batches, 40 and 10, plus automatic D01 and F01 in E
 ## Subsequent experimental release decision
 
 Owner approved public source only after the initial hold. Verified the 598-test receipt and reran 28 focused checks. Scientific acceptance and deployment remain blocked. See docs/FINAL_GITHUB_PUBLICATION_REPORT.md from the repository root.
+
+## Subsequent corrections
+
+VERIFIED Ubuntu headless startup, reload of a persisted report, recovered signed snapshot, worker-exit and header regressions. The final lexical corrections distinguish bare ground from grounding and singular temporal change from single-scene VQA. See [current ledger](FINAL_BLOCKER_RESOLUTION_PROGRESS.md) for later tests and release disposition. BLOCKED independent claims about full scientific readiness.
