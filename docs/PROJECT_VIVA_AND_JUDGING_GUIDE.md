@@ -293,3 +293,13 @@ Use the five-minute demonstration above for minutes 2 through 7. The following s
 ## Current viva corrections
 
 Use the published audit numbers as historical. The additional CPU run covered 160 questions. Forty lack reference answers. Avoid pooling tasks or reporting 211 answered rows as 211 correct answers. Report 36/36 development routing and 20/20 fresh authored routing, including expected refusals. These are dispatch checks, not unseen benchmark accuracy. Show one raw answer beside its independent evidence review. For direction, explain why yes is inadequate. For Fusion, compare measured stored intensities to the generated claim. Consult the [current acceptance report](FINAL_PROJECT_COMPLETION_REPORT.md) before quoting regression totals or release status.
+
+## Additional judging questions after independent checks
+
+**Why did dispatch improve while the CDVQA answer score stayed the same?** The router had mistaken ground surface for an instruction and missed singular change. Reclassification fixes which specialist is called. No new weights or corrected model answers were introduced.
+
+**Why is 94.40% pixel agreement misleading here?** The external Planet comparison contains mostly unchanged pixels. The building-change F1 was only 8.98%. A generic change model can flag legitimate non-building differences which still count as false positives for this narrower target.
+
+**What can you claim about a new location?** The five VRSBench captions repeated unsupported claims about country and season. Show the image, the separate uncertainty assessment and any authenticated acquisition metadata. Require independent validation for claims about unseen geography.
+
+**What ran on Linux?** A clean native web build and authenticated local API with upload, preview, two deterministic steps, restart and report retrieval. No claim about Linux execution of the five trained artifacts. See the [handover](FINAL_OUTSTANDING_BLOCKER_REPORT.md).
