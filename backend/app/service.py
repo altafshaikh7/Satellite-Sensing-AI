@@ -46,7 +46,7 @@ def classify(text):
     """Conservative lexical routing, with explicit ambiguity rather than guesses."""
     text=text.strip().lower()
     if not text: return [],'AMBIGUOUS_QUERY'
-    if re.search(r'\b(execute|shell|python|powershell|download|delete|weather|forecast)\b',text):
+    if re.search(r'\b(execute|shell|python|powershell|download|delete|weather|forecast|when will|will there be)\b',text):
         return [],'UNSUPPORTED_QUERY'
     parts=clauses(text)
     if len(parts)>4:return [],'WORKFLOW_LIMIT'
@@ -62,14 +62,21 @@ def classify(text):
             ('ndvi',r'\bndvi\b'),
             ('ndwi',r'\bndwi\b'),
             ('inspect',r'\b(metadata|crs|resolution|bands|inspect)\b'),
-            ('caption',r'\b(describe|caption|summarize)\b'),
-            ('grounding',r'\b(highlight|locate|localize|bounding box|ground)\b'),
-            ('change_detection',r'\b(change mask|segment changes|map changed pixels)\b'),
-            ('change_vqa',r'\b(changed|changes|before|after|increased?|decreased?|remained unchanged)\b'),
+            ('caption',r'\b(describe|caption|summari[sz]e)\b'),
+            ('grounding',r'\b(highlight|locate|locali[sz]e|bounding box(?:es)?|outline|draw a box around)\b|^(?:please )?ground\b'),
+            ('change_detection',r'\b(change mask|segment changes|map changed pixels|change map|map the changes|show changed pixels)\b'),
+            ('change_vqa',r'\b(change[ds]?|before|after|increased?|decreased?|unchanged|expanded|shrank|grew|did .{1,80} (?:grow|shrink|expand))\b'),
             ('optical_sar',r'\b(fusion|joint|optical and sar)\b'),
             ('sar_interpretation',r'\b(sar|polarization|backscatter)\b'),
             ('multispectral_interpretation',r'\b(multispectral|swir|nir)\b')):
             if re.search(pattern,clause):matches.append(task)
+        if not matches and re.match(r'^where (?:is|are)\b', clause):
+            matches=['vqa' if re.search(r'\brelative to\b',clause) else 'grounding']
+        if set(matches)=={'caption','sar_interpretation'}:
+            matches=['sar_interpretation']
+        if 'grounding' in matches:
+            # Never substitute a generic change mask for a semantic region request.
+            matches=['grounding']
         if 'change_detection' in matches:matches=[m for m in matches if m!='change_vqa']
         if 'optical_sar' in matches:matches=[m for m in matches if m!='sar_interpretation']
         if 'statistics' in matches and 'sar_interpretation' in matches and 'intensity' in clause:
@@ -94,7 +101,7 @@ def route(query,modalities):
             if len(tasks)!=1 or len(query.image_ids)!=2 or modalities!=['optical','sar']:
                 return [],'AMBIGUOUS_QUERY'
             task='optical_sar'
-        if task=='vqa' and modalities==['sar']:
+        if task in ('vqa','caption') and modalities==['sar']:
             task='sar_interpretation'
         if task=='caption' and modalities==['optical']:
             # The approved optical adapter accepts descriptive prompts via VQA.
@@ -119,7 +126,7 @@ def assessment(result):
     raw=record['prediction']
     question=(record.get('question') or '').casefold()
     answer=(raw.get('answer') or '').casefold().strip(' .')
-    if raw['task']=='change_vqa' and 'increase' in question and 'decrease' in question:
+    if raw['task']=='change_vqa' and re.search(r'\b(increased?|grew|grow)\b',question) and re.search(r'\b(decreased?|shrank|shrink)\b',question):
         if not re.fullmatch(r'(increased?|decreased?|(?:remained? )?unchanged)',answer):
             return 'Abstained: the answer does not give one unambiguous change direction.'
     if raw['task']=='optical_sar':
@@ -129,10 +136,13 @@ def assessment(result):
                     f"VV {float(env['encoded_vv_mean']):.4f}. These are stored intensities, not reflectance or dB. "
                     "Use these measurements for intensity checks. Generated labels remain unverified.")
         return 'Intensity unverified. Run Statistics on each input for raw band means.'
-    if raw['task']=='sar_interpretation' and 'water' in question:
+    if raw['task']=='sar_interpretation' and re.search(r'\b(water|lake|river|flood|reservoir)\w*\b',question+' '+answer):
         return 'Water detection is unreliable on positive controls. Confirm against independent observations.'
     if raw['task']=='change_detection':
         return 'Generic predicted change mask only. Class identity and changed area are not established.'
+    if raw['task'] in ('vqa','caption') and re.search(
+            r'\b(?:located in|coordinates?|latitude|longitude|winter|spring|summer|autumn|season|hectares?|acres?|square (?:kilo)?met(?:er|re)s?)\b|\d\s*(?:ha|km²|m²)\b',answer):
+        return 'Abstained on location, season or area claims. Check acquisition metadata and independent measurements before citing them.'
     return 'Uncalibrated prediction. Verify location, season, quantities and semantic claims independently.'
 
 
@@ -217,7 +227,7 @@ class AnalysisService:
             steps.append(step)
         identity=uuid.uuid4().hex
         plan={'schema_version':'1.0','plan_id':identity,'query':query.model_dump(),'created_at':time.time(),
-              'router':'explicit-task-v1' if query.task else 'deterministic-lexical-v2','input_hashes':{m.image_id:m.sha256 for m in manifests},
+              'router':'explicit-task-v1' if query.task else 'deterministic-lexical-v3','input_hashes':{m.image_id:m.sha256 for m in manifests},
               'steps':steps,'status':'ready' if not error and all(s['error'] is None for s in steps) else 'blocked',
               'error':error,'limitation':'Ordered bounded tools, not general reasoning. Metadata inspection is not visual inference.'}
         with self.storage.state.transaction() as db:
