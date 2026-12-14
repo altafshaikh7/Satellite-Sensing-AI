@@ -380,3 +380,7 @@ R07 IN_PROGRESS: actual joint input execution confirmed for encoded optical and 
 ### 2026-12-14 — independent final review
 
 See [current R01–R18 findings](FINAL_ISRO_PS_26167_COMPLIANCE_REPORT.md) for separate engineering and scientific decisions against the original acceptance column. Historical phase status is preserved. R07 IN_PROGRESS now includes ten genuine validation-pair browser tests. R09 IN_PROGRESS includes ordered automatic CDVQA and CD dispatch. R16 and R17 BLOCKED for full prescribed and blind sensor evaluations. No acceptance criteria were changed.
+
+## Completion evidence · 14 December 2026
+
+No original acceptance criterion changed. See [completion review](FINAL_PROJECT_COMPLETION_REPORT.md). R09/R10 use metadata-gated paired routing, ordered confirmations, duplicate-content refusal and stricter named Sentinel-2 bands. R11–R13 use a separate assessment and signed input provenance. R14/R15 retain history and report downloads. R16/R17 remain blocked for official claims. R18 includes isolated base verification and a Linux launcher with unverified Linux inference. See tests/test_completion.py and tests/test_status_snapshot.py.
