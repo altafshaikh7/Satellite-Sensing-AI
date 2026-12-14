@@ -148,3 +148,21 @@ Browser result and owner-authorized download
 ~~~
 
 The router treats a land-cover question about bare ground differently from a request to outline a feature. A temporal answer may be flagged for insufficient direction. An overlapping binary mask cannot assign object identity to the change. The application displays the generation without silently changing it. An authenticated SQLite snapshot can verify history in a new directory but does not contain raster assets or restore model permissions. See the [current decision](FINAL_OUTSTANDING_BLOCKER_REPORT.md).
+
+## Multispectral workflow · 14 December 2026
+
+~~~text
+Surface reflectance and quality bands
+    ↓
+Validated single grid or ordered pair of matching grids
+    ↓
+Scale and offset, valid pixels, cloud screening
+    ↓
+Windowed spectral operation selected from the question
+    ↓
+Source-grid GeoTIFF and histograms
+    ↓
+Workspace legend, overlay where RGB is valid, report and download
+~~~
+
+A threshold fraction divides strictly exceeding pixels by eligible pixels. It is not a surveyed class area. In the Pune case 1,472 of 13,167 pixels exceeded 0.4 NDVI. The learned optical adapter continues to consume RGB. The [frozen evaluation](FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md) explains why calibration stays offline and why further validation is necessary.
