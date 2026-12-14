@@ -1,0 +1,57 @@
+// Server-only Vercel function. The browser sends an individual SatQuery token.
+import { createHash } from 'node:crypto'
+
+export async function relay(request, env, upstream = fetch) {
+  const fail = (status, code) => Response.json({error:{code}}, {
+    status, headers:{'Cache-Control':'no-store'}
+  })
+  const {SATQUERY_SITE: site, SATQUERY_SPACE: space, SATQUERY_BRIDGE: bridge,
+    SATQUERY_HF_TOKEN: token, SATQUERY_CLIENT_HASHES: clients} = env
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(site) || !/^https:\/\/[a-z0-9-]+\.hf\.space$/.test(space)
+      || !/^[0-9a-f]{64}$/.test(bridge) || !token || !clients) return fail(503,'RELAY_NOT_CONFIGURED')
+  const {headers, method} = request
+  const url = new URL(request.url)
+  if (!['GET','POST','DELETE'].includes(method) || url.origin !== site ||
+      (method !== 'GET' && headers.get('origin') !== site) ||
+      (headers.has('origin') && headers.get('origin') !== site) ||
+      headers.get('x-satquery-request') !== '1') return fail(403,'CROSS_ORIGIN_DENIED')
+  const auth = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(headers.get('authorization') || '')
+  if (!auth) return fail(401,'SATQUERY_TOKEN_REQUIRED')
+  const owner = createHash('sha256').update(auth[1]).digest('hex')
+  if (!clients.split(',').includes(owner)) return fail(401,'SATQUERY_TOKEN_REQUIRED')
+  const route = url.pathname === '/api/relay' ? url.searchParams.get('route') : url.pathname.slice(5)
+  if (!route || !/^(status|overview|images|capabilities|plans|operations|pairs|analyses|evaluations)(\/[a-z0-9_-]+)*$/.test(route))
+    return fail(404,'UNKNOWN_ROUTE')
+  const target = new URL('/api/'+route, space)
+  for (const name of ['offset','limit']) {
+    const v = url.searchParams.get(name)
+    if (v !== null && /^\d{1,9}$/.test(v)) target.searchParams.set(name, v)
+  }
+  const out = new Headers({'X-HF-Authorization':'Bearer '+token, 'X-SQ-Bridge':bridge, 'X-SQ-Owner':owner})
+  for (const name of ['content-type','x-raster-name','x-raster-extension','x-sq-part']) {
+    if (headers.has(name)) out.set(name, headers.get(name))
+  }
+  const max = route === 'images' ? 3 * 1024**2 : 16384
+  if (Number(headers.get('content-length')) > max) return fail(413,'REQUEST_TOO_LARGE')
+  try {
+    const body = method === 'POST' ? await request.arrayBuffer() : undefined
+    if (body && body.byteLength > max) return fail(413,'REQUEST_TOO_LARGE')
+    const response = await upstream(target, {method,headers:out,body,redirect:'manual',
+      signal:AbortSignal.timeout(105000)})
+    if (response.status === 429) return fail(429,'CAPACITY_OR_QUOTA_LIMIT')
+    if (response.status >= 500 || response.status === 401 || response.status === 403 ||
+        (response.status >= 300 && response.status < 400)) return fail(503,'PRIVATE_BACKEND_UNAVAILABLE')
+    const type = (response.headers.get('content-type') || '').split(';')[0]
+    if (response.status !== 204 && !['application/json','image/tiff','image/png',
+      'application/octet-stream','image/jpeg'].includes(type)) return fail(502,'UNEXPECTED_BACKEND_RESPONSE')
+    const result = new Headers({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+    for (const key of ['content-type','content-disposition']) {
+      if (response.headers.has(key)) result.set(key, response.headers.get(key))
+    }
+    return new Response(response.body, {status:response.status,headers:result})
+  } catch (error) {
+    return error.name === 'TimeoutError' ? fail(504,'TIMEOUT_CHECK_HISTORY') : fail(503,'PRIVATE_BACKEND_UNAVAILABLE')
+  }
+}
+
+export default {fetch: request => relay(request, process.env)}
