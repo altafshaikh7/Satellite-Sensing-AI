@@ -125,3 +125,26 @@ Result view and authorized JSON export
 A paired presence question requires optical then SAR metadata, a reviewed 120 × 120 encoding and alignment confirmation. Two optical dates need temporal wording. Ambiguous presence questions request clarification. Identical input hashes cannot support change VQA. Metadata is not proof of physical registration. New Fusion records retain the measured encoded means from the exact input bytes. A direction question answered only with yes is preserved but the evidence review abstains.
 
 Optical uses display RGB from identified red/green/blue or named Sentinel-2 B04/B03/B02. Conflicting Sentinel identities are rejected. Byte displays use division by 255. Other supported RGB data use a display percentile stretch with scale and offset, not learned multispectral reasoning. Index tools require verified surface reflectance and calibration metadata, B08 plus B04 for NDVI or B03 for NDWI. Raw SAR, arbitrary units and unsupported channels must not be relabeled. See the [improvement plan](SCIENTIFIC_MODEL_IMPROVEMENT_PLAN.md).
+
+## What a completed analysis proves
+
+~~~text
+Authenticated owner and signed inputs
+                 |
+                 v
+Clause classification and input contracts
+                 |
+                 v
+Approved specialist or deterministic operation
+                 |
+                 v
+Signed raw result, hashes and execution history
+                 |
+                 v
+Separate claim assessment and measured evidence
+                 |
+                 v
+Browser result and owner-authorized download
+~~~
+
+The router treats a land-cover question about bare ground differently from a request to outline a feature. A temporal answer may be flagged for insufficient direction. An overlapping binary mask cannot assign object identity to the change. The application displays the generation without silently changing it. An authenticated SQLite snapshot can verify history in a new directory but does not contain raster assets or restore model permissions. See the [current decision](FINAL_OUTSTANDING_BLOCKER_REPORT.md).
