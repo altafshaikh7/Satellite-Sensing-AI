@@ -34,3 +34,7 @@ Before R17, obtain permission and product specifications for paired Cartosat-2S 
 Reserve geography, dates and sensor products disjoint from development and calibration. Hash originals, references, preprocessing and predictions. Double-review object annotations, paired transitions and unchanged controls. Score per sensor, geography and task, with cluster intervals, missingness, question-only and swapped controls. Evaluate calibration on disjoint scores, then freeze thresholds before a blind test. Obtain owner approval for any adaptation. No such test was performed here.
 
 See [model evidence](FINAL_MODEL_ACCURACY_AND_BENCHMARK_REPORT.md), [execution](FINAL_A_TO_Z_TESTING_REPORT.md) and [deployment decision](PRE_DEPLOYMENT_READINESS_REPORT.md).
+
+## Post-audit changes
+
+The [completion report](FINAL_PROJECT_COMPLETION_REPORT.md) supersedes the routing count for the development set. R09 dispatch improved to 36/36, with a separate 20/20 challenge. R11 now includes deterministic stored means for new Fusion responses and direction abstention. R12 remains uncalibrated. These changes do not establish scientific accuracy, grounding, operational deployment or sensor compatibility.
