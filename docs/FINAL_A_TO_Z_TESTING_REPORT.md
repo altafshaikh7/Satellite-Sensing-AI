@@ -147,3 +147,58 @@ node .cache/completion/final.mjs cuda OSCD
 node .cache/completion/final.mjs cuda F
 node .cache/completion/workspace.mjs cuda DF
 ~~~
+
+## Blocker-resolution verification | 14 December 2026
+
+All paths below are relative to the repository. Private scripts, receipts and machine-specific logs under .cache/blockers/ are operator evidence and excluded from Git. Dates and scope matter. Old runs have not been silently replaced.
+
+### Regression and security
+
+- Windows short path. The default sandbox temp path caused three setup errors and one upload FileNotFoundError among 45 checks. A host run using a short isolated --basetemp passed all 45. First full run 618 passes. The next, after extra routing tests, had 620 passes and one failure. The negative test incorrectly expected an executable step for a future request. The application correctly returned UNSUPPORTED_QUERY. The corrected assertion requires an empty step list and that exact code. Focused 14 passed, 11 deselected. Intermediate full run 623 passed. Five more tests cover temporal nouns and relative locations.
+- Final command .venv/Scripts/python.exe -m pytest -q tests --tb=short --basetemp=.cache/accepted628 --junitxml=.cache/blockers/final.xml. **628 passed, zero failures, zero errors, zero skipped, five warnings, 560.04 seconds**. Warnings arose from intentional duplicate archive metadata and unreferenced raster fixtures. Compare full.xml, regression.xml, accept.xml and final.xml. Counts overlap. The baseline was 598. Do not add these runs together.
+- Included 30 new regression checks, 40 operations, 50 pipeline, 17 local session, 18 deletion, 51 alignment, 57 geospatial, 25 application and additional model, validation, browser resource and evaluation cases. Verified duplicate headers, protected request bodies, independent owners, worker environment, signed backup, corrupt snapshot and foreign restore refusal, worker exit race, routing, abstention and contradictory reflectance units. These are defensive local checks. No hostile network test or certification.
+- Three original runtime pip checks passed. npm audit returned zero. The complete public-version scan of installed packages and isolated candidate trial are detailed in [security readiness](PRE_DEPLOYMENT_READINESS_REPORT.md). Hash probes of the tracked realistic satellite asset matched the earlier release.
+
+### Ubuntu scope
+
+A native Ubuntu x86-64 user installation under WSL used verified pip and Node distributions. Python 3.14.4 locked base pip check and npm ci, TypeScript and Next production build succeeded. The first 87 tests found three failures. A Linux exiting process can lose memory counters before waitpid returns. The monitor now waits briefly for confirmed exit or fails closed. Two auth failures identified an over-broad mixed-cookie rejection in the first patch. One explicit bearer remains authoritative and cannot fall back to the cookie. Recheck passed 88, expanded run 178 and later expanded run **291 passed in 105.09 s** with a Starlette deprecation and an unreferenced synthetic raster warning. The final language changes had 81 focused passes in 16.37 s with one deprecation warning. See ubuntu.log, node.log, linux.log, recheck.log, more.log, ubuntu_final.log and last.log.
+
+A real HTTP test launched scripts/start-local.sh twice, required 401 without credentials and 200 authenticated, loaded the export, posted a synthetic GeoTIFF, verified PNG preview, ran inspection and statistics, downloaded the exact report and reloaded it after restart. The original headless URL handler printed a one-use launch fragment into the private log. The process ended, the fragment was redacted, and headless/WSL launch now defaults to no ticket. Repeat checks produced no launch URL and three 0600 credential/config files. No model approvals or secrets migrated.
+
+### Representative queries on the registered CPU application
+
+Reproduction in the provisioned private checkout uses .venv/Scripts/python.exe .cache/blockers/auto.py with fresh output paths and previously signed input IDs, then evidence.py to verify the saved traces. Original image hashes mapped to kit records in ordered query ID order. Raw answers and file paths remain private. No task-specific reference exists for these five exact prompts. Nearest scene-level labels do not establish a location, area, class-specific change or temporal direction.
+
+| Request | Automatic operation, evidence and result | Assessment |
+|---|---|---|
+| Describe land cover and objects | Optical V4 on the earlier temporal image. The raw caption added country, season and area. The separate assessment abstained on unsupported claims. | PARTIAL. Caption executed, factual support inadequate. |
+| Highlight water | Same scene, grounding route. No approved specialist. No overlays invented. | BLOCKED. Correct refusal, no requested delineation. |
+| What changed and where | Ordered earlier and later images, CDVQA then CD-V1. A class word and generic mask were generated. The mask covers 21.188% of valid pixels. | PARTIAL. No class attribution or measured physical area. |
+| Identify built-up and water-covered regions using both sensors | Fusion V1 on confirmed, aligned encoded inputs. The answer covered one class only. Encoded green and VV means 129.0390 and 129.1351. | FAIL for request completeness. No region evidence or independent joint superiority. |
+| Increased, decreased or unchanged built-up area | Same temporal pair. CDVQA produced a binary answer. The review abstained instead of selecting a direction. | FAIL for answer format. No direction inferred. |
+
+auto1.json through auto9.json contain eight executed plans and one refusal. Additional workflows cover inspection then statistics then VQA, automatic SAR, pair-presence Fusion and separate statistics. Eleven completed steps. The Fusion VV intensity matched the raw statistic. Preprocessing and greedy decoding were unchanged. cpu model load and generation times are in evidence.log, under concurrent verification load. For example the first Optical load took 81.89 seconds and generation 57.12 seconds. The later Optical run took 13.67 and 4.98 seconds respectively on a different question. These are not controlled warm-cache measurements. The CPU plans ran before the last language-only corrections.
+
+### Browser and local evidence
+
+Windows typecheck, oxlint 1.30.0 on 40 files with 89 rules and zero warnings/errors, and Next.js production build passed. See types3.log, lint3.log and build3.log. Browser smoke passed 19 routes across five widths with report downloads, capability refusal, navigation and real synthetic-raster processing. The separate five-module UX smoke included submission recovery and image deletion protections. Keyboard inspection sampled seven pages, with no recorded script errors. See browser3.log, ux3.log and keyboard3.log. No formal accessibility audit is claimed.
+
+The private evaluation harness uses sn7.py then masks.py, vrs.py then opt.py vrs, selectlr.py then opt.py lr and score.py. Output receipts include hashes, runtimes, prompts and answers. The first diagnostic export correctly rejected a relative output directory. Repeating with an absolute controlled path produced all ten complete records. Original kit verify.py --strict passed 284 hashes, 80 inputs, 30 pairs and 50 contracts but still rejects missing references for the original ten specific scenes. The independent supplement checks a different target and does not disable that failure.
+
+### Long-run device confirmation
+
+On the verified local environment, node .cache/completion/final.mjs cuda OSCD then node .cache/completion/final.mjs cuda F drove real uploads through the normal private launcher. The 40- and 10-case batches both passed. The receipt check rejoined report IDs, ordered raster hashes, device provenance, model identities and all 30 exported CD artifact hashes. There were zero recorded HTTP responses at 400 or higher and zero page errors in these two captures. The final responsive and analysis UX repeats both exited zero (lastbrowser.log and lastux.log). These are bounded engineering checks under concurrent load.
+
+| Specialist | CUDA completions | Demo exact agreement | Median Analyze-to-result seconds | Largest reported CUDA allocation in bytes |
+|---|---:|---|---:|---:|
+| Optical | 10 | 8/10 | 26.219 | 1113428992 |
+| SAR | 10 | 5/10 | 34.202 | 1178652672 |
+| CDVQA | 10 | No references for these cases | 63.850 | 1160109568 |
+| CD | 10 | No generic mask truth | 17.611 | 229678592 |
+| Fusion | 10 | 9/10 | 12.123 | 1103024128 |
+
+Fusion recorded nine reuses after the initial load. Allocations are framework-reported peaks, not complete process VRAM. Timing excludes upload and final report download. The first Fusion request took 92.687 seconds. Neither agreement nor response time extrapolates to a new domain, full system throughput or a public SLA.
+
+Automatic browser confirmation used node .cache/completion/workspace.mjs cuda DF. Two automatically planned requests executed three steps. The temporal plan selected CDVQA then CD-V1. The joint plan selected the separate Fusion worker after input confirmation. Both downloaded reports exactly matched their complete traces. Each prediction referenced two inputs, recorded CUDA and completed. No recorded HTTP or page errors. Run .venv/Scripts/python.exe .cache/blockers/receipts.py final40 final10 workspace against the private saved logs for hash, lifecycle, device, analysis-ID and artifact checks. All passed. Execution does not supply missing ground truth.
+
+Final linguistic replay used .cache/blockers/natural.py on benchmark text with known input modalities. Before correction, 49 temporal questions involving ground were misclassified as grounding, and 154 were treated as single-image questions. One relative-position prompt was sent to grounding. The corrected code distinguishes ground as a verb, handles singular change, and routes relative-position descriptions to VQA. See natural.log and natural2.log. The final 81-test Ubuntu subset checked the changed files after the broader 291-test run.
