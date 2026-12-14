@@ -289,3 +289,7 @@ Use the five-minute demonstration above for minutes 2 through 7. The following s
 **114. Why no public hosting today?** Private rights, authentication, resource governance and dependency review remain open.
 
 **115. What is the strongest next experiment?** A blind geographically isolated sensor test with reference annotations, unchanged controls and paired ablations.
+
+## Current viva corrections
+
+Use the published audit numbers as historical. The additional CPU run covered 160 questions. Forty lack reference answers. Avoid pooling tasks or reporting 211 answered rows as 211 correct answers. Report 36/36 development routing and 20/20 fresh authored routing, including expected refusals. These are dispatch checks, not unseen benchmark accuracy. Show one raw answer beside its independent evidence review. For direction, explain why yes is inadequate. For Fusion, compare measured stored intensities to the generated claim. Consult the [current acceptance report](FINAL_PROJECT_COMPLETION_REPORT.md) before quoting regression totals or release status.
