@@ -19,4 +19,16 @@ if [ "$device" = cuda ]; then
   }
 fi
 export SATQUERY_DEVICE="$device" SATQUERY_CD_TILING=1 HF_HUB_OFFLINE=1
-exec "$python" -m backend.app.local serve --port "$port" --open-browser
+# On headless machines a URL handler can echo a launch ticket to stderr.
+# In bearer-only mode no browser ticket is generated.
+case "${SATQUERY_OPEN_BROWSER:-auto}" in
+  1) set -- --open-browser ;;
+  0) set -- ;;
+  auto)
+    set --
+    if [ -z "${WSL_DISTRO_NAME:-}" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+      set -- --open-browser
+    fi ;;
+  *) echo 'SATQUERY_OPEN_BROWSER must be auto, 0 or 1.' >&2; exit 2 ;;
+esac
+exec "$python" -m backend.app.local serve --port "$port" "$@"
