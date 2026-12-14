@@ -202,3 +202,27 @@ Fusion recorded nine reuses after the initial load. Allocations are framework-re
 Automatic browser confirmation used node .cache/completion/workspace.mjs cuda DF. Two automatically planned requests executed three steps. The temporal plan selected CDVQA then CD-V1. The joint plan selected the separate Fusion worker after input confirmation. Both downloaded reports exactly matched their complete traces. Each prediction referenced two inputs, recorded CUDA and completed. No recorded HTTP or page errors. Run .venv/Scripts/python.exe .cache/blockers/receipts.py final40 final10 workspace against the private saved logs for hash, lifecycle, device, analysis-ID and artifact checks. All passed. Execution does not supply missing ground truth.
 
 Final linguistic replay used .cache/blockers/natural.py on benchmark text with known input modalities. Before correction, 49 temporal questions involving ground were misclassified as grounding, and 154 were treated as single-image questions. One relative-position prompt was sent to grounding. The corrected code distinguishes ground as a verb, handles singular change, and routes relative-position descriptions to VQA. See natural.log and natural2.log. The final 81-test Ubuntu subset checked the changed files after the broader 291-test run.
+
+## Frozen-model verification · 14 December 2026
+
+Windows final accepted.xml and accepted.log under ignored .cache/requirements recorded 652 passes, zero failures, errors or skips, 18 warnings (duplicate ZIP fixture and ungeoreferenced TIFF/PNG operations), 506.05 s. Baseline 628 plus 24 new spectral tests. Initial sandbox run on 650 cases returned 645 passes and five fixture permission failures, followed by 5/5 host passes. A later stricter alias check rejected a missing NDVI band with the wrong code. Moved missing-band checks before alias rejection. Focused retest 59 passes, 38 deselected. Ubuntu 318 passes, 15 warnings in 110.09 s, then 25 passes, 17 deselected and 14 warnings in 5.28 s. No Linux model provisioning.
+
+The first sandboxed Edge launch failed at its registration pipe. Isolated host reruns passed 19 routes × 5 widths and all five specialist UI states including error and deletion flows. The spectral harness initially exhausted a five-second UI wait while a job was pending. It now waits for the run response, rendered preview, opacity change, downloaded report and SHA-256 equality. Both Sentinel cases passed. Production static export, TypeScript, lint, npm audit and three Windows dependency checks passed.
+
+CPU authenticated owner service context executed 7 steps across 4 automatic plans, including 5 trained predictions. These were direct service calls. The first concurrent CUDA browser attempt returned STATE_DATABASE. On exclusive retry the authenticated launcher passed five specialist runs including three CD artifacts and two automatic plans including CDVQA followed by CD. No HTTP or page errors on the accepted receipts. The independent hash comparison waited for final status before acceptance. These runs do not certify simultaneous launcher safety.
+
+~~~powershell
+.venv/Scripts/python.exe -m pytest -q tests --tb=short --basetemp=.cache/requirements/accepted --junitxml=.cache/requirements/accepted.xml
+.venv/Scripts/python.exe -m pip check
+Push-Location apps/web
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd exec --yes --package=oxlint@1.30.0 -- oxlint app components features lib
+npm.cmd audit --json
+node browser-smoke.mjs
+node analysis-ux-smoke.mjs
+node spectral-smoke.mjs ../../.cache/requirements
+Pop-Location
+~~~
+
+Use fresh temp and XML names for later reruns. The last command takes the private supplement path as an alternative. Private operator checks, one process at a time, used `.venv/Scripts/python.exe -B .cache/requirements/device.py cpu`, `node .cache/completion/batch.mjs cuda OCDSF one` and `node .cache/completion/workspace.mjs cuda DF one`. Original browser logs remain private. See [measurements and scope](FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md).
