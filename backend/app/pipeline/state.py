@@ -87,7 +87,7 @@ class State:
                 'workers':self.storage.budgets.concurrency}
 
     @contextmanager
-    def transaction(self):
+    def transaction(self, *, read_only=False):
         safe_path(self.db)
         # Sidecar redirection is rejected before SQLite may create/open it.
         for suffix in ('-journal','-wal','-shm'):
@@ -95,7 +95,13 @@ class State:
         connection = sqlite3.connect(self.db, timeout=self.policy.lock_timeout_seconds)
         try:
             connection.execute('PRAGMA synchronous=FULL')
-            connection.execute('BEGIN IMMEDIATE')
+            # Status polls need a committed snapshot, not a writer reservation.
+            # Keep all path checks and signed configuration checks on both paths.
+            if read_only:
+                connection.execute('PRAGMA query_only=ON')
+                connection.execute('BEGIN')
+            else:
+                connection.execute('BEGIN IMMEDIATE')
             if self.initialized:
                 if connection.execute('PRAGMA user_version').fetchone()[0]!=1:
                     raise PipelineError('STATE_VERSION','State version changed; explicit migration required.')
