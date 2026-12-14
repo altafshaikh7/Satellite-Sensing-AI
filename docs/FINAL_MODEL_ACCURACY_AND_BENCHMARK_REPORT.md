@@ -97,3 +97,21 @@ CD training history records train/validation loss 1.25001/1.11326 at epoch one, 
 ## Live demonstration versus evaluation
 
 The selected demonstration cases yielded Optical 8/10, SAR 5/10 and Fusion 9/10. Twenty temporal cases had no matched reference and remain unscored. Do not generalize from these samples.
+
+## Completion supplement · 14 December 2026
+
+Scoring scope: additional demonstration questions only. No training, updated weights or new official benchmark score. The 160 original pending rows were run using the signed registry and original input hashes. Reused CPU adapters, validated channel mapping and ordered inputs, original question strings and the isolated Fusion process. The private 10_Completion/ALL_CASES.csv joins the original 51 rows and 160 additional receipts. Exact trimmed case-insensitive string agreement without answer repair:
+
+| Model | Right | Wrong | Unscored | Agreement among scored |
+|---|---:|---:|---:|---:|
+| Optical V4 |27|13|0|67.5%|
+| CDVQA V1 |0|0|40|N/A|
+| SAR-V1 |35|5|0|87.5%|
+| Fusion V1 |26|14|0|65%|
+| CD-V1 |—|—|—|No additional operation requested|
+
+Repeated views and correlated questions, scene-class templates, supplied choices and validation imagery preclude extrapolation. These rates do not supersede the historical benchmarks. No independent masks were available for the ten Sentinel pairs. No measured gain on independently labeled agent responses has been established. A diagnostic check recomputed synthetic green 125.6254 and VV 126.7225. Using the historical thresholds 104 and 141 gives high and low. The original generated high VV label remains a failure. Encoded means are sample arithmetic, never physical backscatter.
+
+Original SECOND annotations would not label these different windows. Request double-reviewed binary change labels on these dates with explicit ignore classes, consistent grid and per-pixel validity, or permission-reviewed independent SECOND triplets matched by scene to the held-out list. Freeze registration tolerance and label mapping and score intersection of valid pixels only. Preserve the kit as unscored until then.
+
+The final CUDA replay rechecked all 50 original primary cases with the same aggregate agreements as the original kit, including 8/10 Optical, 5/10 SAR and 9/10 Fusion. Twenty temporal and change-mask outputs remain unscored. These are repeated cases, never additional independent observations. See the testing report for execution details.
