@@ -14,6 +14,7 @@ import asyncio
 
 from fastapi import FastAPI, Depends, Request, HTTPException, Query as QueryParameter
 from fastapi.responses import JSONResponse, Response
+from fastapi.exceptions import RequestValidationError
 from backend.app.web_static import ExportedFrontend
 from starlette.concurrency import run_in_threadpool
 from backend.app.pipeline.storage import Storage
@@ -74,6 +75,13 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
 
     @app.middleware('http')
     async def local_boundary(request,call_next):
+        singleton = ('host', 'origin', 'authorization', 'sec-fetch-site', 'x-satquery-request',
+                     'content-type', 'content-length', 'x-raster-name', 'x-raster-extension')
+        cookies = [item.partition('=')[0].strip() for header in request.headers.getlist('cookie')
+                   for item in header.split(';')]
+        if (any(len(request.headers.getlist(key)) > 1 for key in singleton)
+                or cookies.count(COOKIE) > 1):
+            return JSONResponse({'error': {'code': 'AMBIGUOUS_REQUEST'}}, status_code=400)
         if request.url.hostname not in ('127.0.0.1','localhost','testserver'):
             return JSONResponse({'error':{'code':'INVALID_HOST'}},status_code=403)
         origin=request.headers.get('origin')
@@ -92,7 +100,7 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
 
     def authenticated(request:Request):
         auth=request.headers.get('authorization','')
-        if not auth and request.cookies.get(COOKIE):
+        if 'authorization' not in request.headers and request.cookies.get(COOKIE):
             user=sessions.user(request)
         else:
             if not auth.startswith('Bearer ') or not 32<=len(auth[7:])<=512:
@@ -109,15 +117,22 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
         throttle(exchanges,30)
         value=sessions.exchange(request,body.ticket)
         response=JSONResponse({'session':'local','expires_in_seconds':8*3600})
-        response.set_cookie(COOKIE,value,max_age=8*3600,httponly=True,samesite='strict',secure=False,path='/api')
+        response.set_cookie(COOKIE,value,max_age=8*3600,httponly=True,samesite='strict',secure=request.url.scheme=='https',path='/api')
         return response
 
     @app.post('/api/session/logout')
     def logout(request:Request):
         sessions.revoke(request)
         response=JSONResponse({'session':'closed'})
-        response.delete_cookie(COOKIE,path='/api',httponly=True,samesite='strict')
+        response.delete_cookie(COOKIE,path='/api',httponly=True,samesite='strict',secure=request.url.scheme=='https')
         return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request, exc):
+        # Pydantic errors can include the original question or launch ticket.
+        return JSONResponse({'error': {'code': 'INVALID_REQUEST',
+                             'message': 'Check required fields, field types and analysis options.'}},
+                            status_code=422)
 
     @app.exception_handler(PipelineError)
     async def pipeline_error(request,exc):
