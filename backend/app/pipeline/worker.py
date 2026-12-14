@@ -44,9 +44,6 @@ def execute(request):
     if job.operation=='preview':
         from backend.app.geospatial.preview import preview
         return {'artifacts':[], 'report':preview(paths[0],limits,registry)}
-    if job.operation in ('ndvi','ndwi'):
-        from backend.app.geospatial.indices import ndvi_summary
-        return {'artifacts':[], 'report':ndvi_summary(paths[0],limits,registry,kind=job.operation)}
     if job.operation=='statistics':
         from backend.app.geospatial.statistics import band_statistics
         return {'artifacts':[], 'report':band_statistics(paths[0],limits,registry)}
@@ -56,7 +53,11 @@ def execute(request):
         'max_tile_bytes': min(budgets.warp.max_tile_bytes, budgets.memory_bytes//8),
         'warp_memory_mb': min(budgets.warp.warp_memory_mb, max(1,budgets.memory_bytes//(16*1024**2)))})
     outputs = []
-    if job.operation == 'inspect':
+    from backend.app.geospatial.indices import BANDS, spectral
+    if job.operation in BANDS:
+        outputs = [folder/'raster.tif']
+        report = spectral(paths,limits,registry,job.operation,outputs[0],job.threshold,budgets.max_output_bytes)
+    elif job.operation == 'inspect':
         report = inspect(paths[0], declarations[0])
     elif job.operation == 'reproject':
         outputs = [folder/'raster.tif']
@@ -79,7 +80,7 @@ def execute(request):
     for path, expected in zip(paths, request['hashes'], strict=True):
         if digest(path, budgets.max_input_bytes)[0] != expected:
             raise PipelineError('INPUT_INTEGRITY', 'Input changed during processing.')
-    return {'artifacts': artifacts, 'report': report.model_dump(mode='json', exclude_computed_fields=True)}
+    return {'artifacts': artifacts, 'report': report if isinstance(report,dict) else report.model_dump(mode='json', exclude_computed_fields=True)}
 
 
 def main():
