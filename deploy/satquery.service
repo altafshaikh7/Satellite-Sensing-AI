@@ -1,0 +1,44 @@
+[Unit]
+Description=SatQuery private CPU service (loopback mutual TLS)
+After=local-fs.target
+RequiresMountsFor=/var/lib/satquery /srv/satquery/fusion
+
+[Service]
+Type=simple
+User=satquery
+Group=satquery
+WorkingDirectory=/opt/satquery/app
+EnvironmentFile=/etc/satquery/service.env
+ExecStartPre=/opt/satquery/env/bin/python -B -m backend.app.deployment check
+ExecStart=/opt/satquery/env/bin/python -B -m backend.app.deployment serve
+UMask=0077
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=330
+KillMode=control-group
+CPUQuota=200%
+MemoryHigh=7G
+MemoryMax=8G
+MemorySwapMax=0
+TasksMax=128
+LimitNOFILE=1024
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/satquery
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target
