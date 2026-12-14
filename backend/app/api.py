@@ -41,7 +41,7 @@ class LaunchRequest(Contract):
     ticket: str = Field(min_length=32,max_length=128)
 
 
-def create_app(root, key, tokens, *, web_directory=None, budgets=None):
+def create_app(root, key, tokens, *, web_directory=None, budgets=None, exclusive=False):
     """tokens maps operator-provisioned SHA256 token digests to local user IDs."""
     root=safe_path(Path(root));root.mkdir(parents=True,exist_ok=True)
     if len(key)!=32 or not tokens:raise ValueError('Explicit 32-byte key and token-digest configuration required.')
@@ -56,7 +56,16 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
                 _=storage.state
                 services[user]=AnalysisService(storage)
             return services[user]
-    app=FastAPI(title='SatQuery AI — trusted local',version='0.3.0',docs_url=None,redoc_url=None,openapi_url=None)
+    @asynccontextmanager
+    async def lifetime(_app):
+        # Prevent CPU and GPU launchers or maintenance from sharing one store.
+        if not exclusive:
+            yield
+            return
+        with FileLock(root, 'application').held():
+            yield
+
+    app=FastAPI(lifespan=lifetime,title='SatQuery AI — trusted local',version='0.3.0',docs_url=None,redoc_url=None,openapi_url=None)
     app.state.service_for=service_for
     sessions=LocalSessions(tokens.values())
     app.state.local_sessions=sessions
@@ -242,9 +251,13 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
                         if total>limit:raise HTTPException(413,'Upload exceeds configured limit.')
                         stream.write(chunk)
             if not total:raise HTTPException(422,'Empty upload.')
+            if declared is not None and total != int(declared):
+                raise HTTPException(400,'Incomplete upload.')
             manifest=await run_in_threadpool(storage.stage,path)
             service.enroll(manifest,display_name=display_name)
             return service.asset_payload(manifest)
+        except TimeoutError:
+            raise HTTPException(408,'Upload timed out.') from None
         finally:
             remove_owned(storage.root,folder)
             if reserved:
@@ -315,4 +328,4 @@ def configured_app():
     with config.open(encoding='utf-8') as stream:settings=json.load(stream)
     key=load_signing_key(settings['key_file'])
     budgets=Budgets.model_validate(settings['budgets']) if 'budgets' in settings else None
-    return create_app(settings['storage_root'],key,settings['token_sha256_users'],web_directory=settings.get('web_directory'),budgets=budgets)
+    return create_app(settings['storage_root'],key,settings['token_sha256_users'],web_directory=settings.get('web_directory'),budgets=budgets,exclusive=True)
