@@ -1719,3 +1719,15 @@ Final local verification VERIFIED for the named checks only. 598 passed, five wa
 ## Subsequent experimental release decision
 
 Owner approved public source only after the initial hold. Verified the 598-test receipt and reran 28 focused checks. Scientific acceptance and deployment remain blocked. See docs/FINAL_GITHUB_PUBLICATION_REPORT.md from the repository root.
+
+## 14 December 2026 | Blocker-resolution follow-up on 579f1f7
+
+IN_PROGRESS. See [execution checkpoints](docs/FINAL_BLOCKER_RESOLUTION_PROGRESS.md). Windows 618 passed before the additional routing and indices tests. Clean Ubuntu install and native Node build, live authenticated restart persistence and final 291 Linux checks VERIFIED. Restricted worker inheritance, API header and validation guards, authenticated SQLite snapshot drill and spectral metadata consistency checks implemented. R01–R03, R09–R15, R18 affected.
+
+R04–R08 and R16–R17. All five specialists executed under CPU. The VRSBench diagnostic yielded 4/22, with unsupported location and season across all five captions. A separate external comparison added ten Planet pairs with independent building-derived change masks. The 8.98% F1 is target-specific. No independent D01–D10 references, target authorization, training or deployment. Both existing archives preserved. Separate private archive verified. Follow the execution ledger for the final evidence and publication decision.
+
+### Resolution and publication gate
+
+VERIFIED local engineering. Full Windows final.xml 628 passes, zero failures/errors/skips, five warnings, 560.04 s. Expanded Ubuntu 291 passes then 81 focused passes after linguistic fixes. TypeScript, lint, production build, npm audit, three pip dependency checks, 95 responsive checks, five specialist UX workflows, real CPU execution, 50 CUDA specialist browser cases and two automatic browser requests passed. Both automatic downloads matched full traces. The 20 new manually labelled prompts improved from 17/20 to 20/20 on replay. The same 400 CDVQA texts improved from 197 to 400 correct dispatches, without changing prediction correctness.
+
+BLOCKED full science and public deployment. New CPU diagnostics include 27/100 RSVQA LR, 4/22 VRSBench, all five caption geography failures, and a separate ten-pair building diagnostic. Original masks, full benchmark runs, calibrated scores, Linux trained inference, production safeguards and authorized R17 acceptance remain outstanding. See [handover](docs/FINAL_OUTSTANDING_BLOCKER_REPORT.md) and [publication boundary](docs/FINAL_GITHUB_PUBLICATION_REPORT.md). Only experimental source is eligible for individual commits. Preserve all original weights and private evidence.
