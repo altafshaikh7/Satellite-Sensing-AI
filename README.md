@@ -80,3 +80,11 @@ These are historical results on different tasks and splits, not fresh evaluation
 [Final report and reproduction commands](docs/FUSION_V1_FINAL_INTEGRATION_REPORT.md) · [Four-model evidence](docs/FOUR_MODEL_END_TO_END_VERIFICATION.md) · [ISRO requirements](docs/ISRO_REQUIREMENTS.md)
 
 Scientific acceptance remains open, including permission-reviewed real Fusion pairs, independent sensor transfer, calibration and evaluation on unseen ISRO imagery.
+
+## Local completion review · 14 December 2026
+
+Read the [current evidence and release gates](docs/FINAL_PROJECT_COMPLETION_REPORT.md) and [research plan](docs/SCIENTIFIC_MODEL_IMPROVEMENT_PLAN.md) alongside the earlier engineering baseline. Five local specialists remain experimental. There is no authorized public service.
+
+In the automatic workspace select compatible optical and SAR patches in that order, then ask “Using both images, is water present?” Confirm encoded order and plain-grid alignment only when documented. Temporal, unknown and reversed inputs require clarification. For a quantitative check select just the SAR patch and request “What is the mean VV intensity?” Statistics report all stored bands. Do not interpret encoded means as physical units. The evidence review preserves the model output, including unsupported answers.
+
+The private Demo Kit supplement covers 160 additional CPU prompts. See 10_Completion/ALL_CASES.csv in the sibling kit. No dataset, model, API token or private receipt is supplied by the repository. The Windows launcher remains scripts/start-local.ps1. The Linux shell launcher is a preparation aid with no verified Linux AI environment. Read [deployment readiness](docs/PRE_DEPLOYMENT_READINESS_REPORT.md) before attempting portability work.
