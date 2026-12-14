@@ -8,7 +8,17 @@ export function SessionProvider({children}:{children:React.ReactNode}){
  const [token,updateToken]=useState(''),[connected,setConnected]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[localSession,setLocal]=useState(false),[starting,setStarting]=useState(true),[uploadLimit,setLimit]=useState<number|null>(null);
  const [assets,setAssets]=useState<Asset[]>([]),[capabilities,setCapabilities]=useState<Capability[]>([]),[epoch,setEpoch]=useState(0);
  const pending=useRef(0),generation=useRef(0),started=useRef(false),controllers=useRef(new Set<AbortController>());
- const api=useCallback(async(path:string,init:RequestInit={})=>{const c=new AbortController(),g=generation.current;controllers.current.add(c);const abort=()=>c.abort();init.signal?.addEventListener('abort',abort,{once:true});if(init.signal?.aborted)c.abort();try{const response=await fetch('/api'+path,{...init,credentials:'same-origin',signal:c.signal,headers:{'X-SatQuery-Request':'1',...(token?{Authorization:'Bearer '+token}:{}),...init.headers}});if(g!==generation.current)throw new DOMException('Session changed','AbortError');if(!response.ok){const body=await response.json().catch(()=>({}));if(response.status===401){setConnected(false);setAssets([]);setCapabilities([]);setLimit(null);setEpoch(e=>e+1);}throw new Error(requestError(body,response.status))}return response}finally{controllers.current.delete(c);init.signal?.removeEventListener('abort',abort)}},[token]);
+ const api=useCallback(async(path:string,init:RequestInit={})=>{const c=new AbortController(),g=generation.current;controllers.current.add(c);const abort=()=>c.abort();init.signal?.addEventListener('abort',abort,{once:true});if(init.signal?.aborted)c.abort();try{let response=await fetch('/api'+path,{...init,credentials:'same-origin',signal:c.signal,headers:{'X-SatQuery-Request':'1',...(token?{Authorization:'Bearer '+token}:{}),...init.headers}});
+  if(response.status===202 && /^\/analyses\/[0-9a-f]{32}\/run$/.test(path)){
+   // A queued cloud request may outlive its HTTP connection. Never replay POST.
+   const until=Date.now()+15*60*1000;
+   while(response.status===202){
+    if(Date.now()>=until)throw new Error('Processing continues. Check analysis history before retrying.');
+    await new Promise(resolve=>setTimeout(resolve,2000));
+    response=await fetch('/api'+path,{signal:c.signal,credentials:'same-origin',cache:'no-store',headers:{'X-SatQuery-Request':'1',...(token?{Authorization:'Bearer '+token}:{})}});
+   }
+  }
+  if(g!==generation.current)throw new DOMException('Session changed','AbortError');if(!response.ok){const body=await response.json().catch(()=>({}));if(response.status===401){setConnected(false);setAssets([]);setCapabilities([]);setLimit(null);setEpoch(e=>e+1);}throw new Error(requestError(body,response.status))}return response}finally{controllers.current.delete(c);init.signal?.removeEventListener('abort',abort)}},[token]);
  const clear=()=>{generation.current++;controllers.current.forEach(c=>c.abort());setConnected(false);setLocal(false);setAssets([]);setCapabilities([]);setLimit(null);setError('');setEpoch(e=>e+1)};
  const setToken=(value:string)=>{if(pending.current)return;clear();updateToken(value)};
  const action=async(fn:()=>Promise<void>)=>{pending.current++;setBusy(true);setError('');try{await fn()}catch(e){if(!(e instanceof DOMException&&e.name==='AbortError'))setError(e instanceof Error?e.message:'Request failed')}finally{pending.current--;setBusy(pending.current>0)}};
