@@ -1,5 +1,5 @@
 """Authenticated SQLite state, atomic admissions and conservative accounting."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import hmac
 import json
@@ -106,6 +106,15 @@ class State:
 
     @contextmanager
     def transaction(self, *, read_only=False):
+        # Queue competing writers before SQLite reserves a transaction. A busy
+        # caller must retry at admission, never replay an already executed body.
+        admission = nullcontext() if read_only else FileLock(
+            self.root, 'sqlite-writer').held(self.policy.lock_timeout_seconds)
+        with admission, self._connection(read_only) as db:
+            yield db
+
+    @contextmanager
+    def _connection(self, read_only):
         safe_path(self.db)
         # Sidecar redirection is rejected before SQLite may create/open it.
         for suffix in ('-journal','-wal','-shm'):
@@ -129,6 +138,8 @@ class State:
             connection.commit()
         except sqlite3.Error as exc:
             connection.rollback()
+            if getattr(exc, 'sqlite_errorcode', 0) & 255 in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                raise PipelineError('BUSY', 'Database lease timed out.') from exc
             raise PipelineError('STATE_DATABASE', 'Durable state transaction failed; no success is inferred.') from exc
         except BaseException:
             connection.rollback()
