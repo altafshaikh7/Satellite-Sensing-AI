@@ -28,7 +28,7 @@ class Query(Contract):
 
     @model_validator(mode='after')
     def require_question(self):
-        if self.task=='optical_sar' or (self.task is None and classify(self.question or '')[0]==['optical_sar'] and self.fusion_task):
+        if self.task=='optical_sar' or (self.task is None and classify(self.question or '')[0] in (['optical_sar'], ['pair_presence']) and self.fusion_task):
             if not self.fusion_task or self.answer_kind!='free_text' or self.options:
                 raise ValueError('Specify the Fusion task and include any choices in the question.')
         elif self.fusion_task or self.prealigned or self.encoded_order_confirmed:
@@ -52,9 +52,13 @@ def classify(text):
     if len(parts)>4:return [],'WORKFLOW_LIMIT'
     tasks=[]
     for clause in parts:
+        # Intent alone does not establish sensor identity or temporal order.
+        if re.fullmatch(r'(?:using|in|from) both images,?\s+(?:is|are) [\w -]+ (?:present|visible)\??', clause):
+            tasks.append('pair_presence')
+            continue
         matches=[]
         for task,pattern in (
-            ('statistics',r'\b(statistics|histogram|valid pixels)\b'),
+            ('statistics',r'\b(statistics|histogram|valid pixels|(?:mean|average) (?:pixel |vv |vh |band )?intensity)\b'),
             ('ndvi',r'\bndvi\b'),
             ('ndwi',r'\bndwi\b'),
             ('inspect',r'\b(metadata|crs|resolution|bands|inspect)\b'),
@@ -68,6 +72,8 @@ def classify(text):
             if re.search(pattern,clause):matches.append(task)
         if 'change_detection' in matches:matches=[m for m in matches if m!='change_vqa']
         if 'optical_sar' in matches:matches=[m for m in matches if m!='sar_interpretation']
+        if 'statistics' in matches and 'sar_interpretation' in matches and 'intensity' in clause:
+            matches.remove('sar_interpretation')
         if len(matches)>1:return [],'AMBIGUOUS_QUERY'
         if not matches:
             if re.match(r'^(is|are|what|how many|does|do|which|can you see)\b',clause):matches=['vqa']
@@ -84,6 +90,10 @@ def route(query,modalities):
         return [],error
     steps=[]
     for task,part in zip(tasks,clauses(query.question),strict=True):
+        if task=='pair_presence':
+            if len(tasks)!=1 or len(query.image_ids)!=2 or modalities!=['optical','sar']:
+                return [],'AMBIGUOUS_QUERY'
+            task='optical_sar'
         if task=='vqa' and modalities==['sar']:
             task='sar_interpretation'
         if task=='caption' and modalities==['optical']:
@@ -95,6 +105,35 @@ def route(query,modalities):
     if len(steps)>4:
         return [],'WORKFLOW_LIMIT'
     return steps,None
+
+
+def assessment(result):
+    """Review generated claims without modifying persisted predictions."""
+    if not result or not result.get('success'):
+        return None
+    if not result.get('prediction'):
+        if result.get('validation',{}).get('operation')=='statistics':
+            return 'Measured raw samples per band. See valid counts and means below. No calibrated backscatter or area inferred.'
+        return None
+    record=result['prediction']
+    raw=record['prediction']
+    question=(record.get('question') or '').casefold()
+    answer=(raw.get('answer') or '').casefold().strip(' .')
+    if raw['task']=='change_vqa' and 'increase' in question and 'decrease' in question:
+        if not re.fullmatch(r'(increased?|decreased?|(?:remained? )?unchanged)',answer):
+            return 'Abstained: the answer does not give one unambiguous change direction.'
+    if raw['task']=='optical_sar':
+        env=record.get('provenance',{}).get('execution_environment',{})
+        if 'encoded_green_mean' in env and 'encoded_vv_mean' in env:
+            return (f"Measured encoded means (0–255): green {float(env['encoded_green_mean']):.4f}, "
+                    f"VV {float(env['encoded_vv_mean']):.4f}. These are stored intensities, not reflectance or dB. "
+                    "Use these measurements for intensity checks. Generated labels remain unverified.")
+        return 'Intensity unverified. Run Statistics on each input for raw band means.'
+    if raw['task']=='sar_interpretation' and 'water' in question:
+        return 'Water detection is unreliable on positive controls. Confirm against independent observations.'
+    if raw['task']=='change_detection':
+        return 'Generic predicted change mask only. Class identity and changed area are not established.'
+    return 'Uncalibrated prediction. Verify location, season, quantities and semantic claims independently.'
 
 
 class AnalysisService:
@@ -145,6 +184,8 @@ class AnalysisService:
             try:
                 paired=task in ('change_detection','change_vqa','optical_sar')
                 if len(manifests)!=(2 if paired else 1):raise PipelineError('INPUT_COUNT','Task needs a single image or its explicit ordered pair.')
+                if paired and manifests[0].sha256==manifests[1].sha256 and task=='change_vqa':
+                    raise PipelineError('PAIR_INCOMPATIBLE','Identical input bytes cannot establish temporal change. Select two distinct dates.')
                 if task=='optical_sar':
                     from backend.app.ai.fusion import prepare, confirm
                     confirm(query,prepare(manifests))
@@ -246,7 +287,8 @@ class AnalysisService:
             state=self.executor.lifecycle.get(job_id)
             result=self.executor.lifecycle._result(state).model_dump(mode='json') if state.outcome and state.lifecycle in ('completed','failed','cancelled') else None
             steps.append({'job':state.model_dump(mode='json'),'result':result})
-        return {**analysis,'plan':plan,'steps':steps,'scientific_accuracy_verified':False}
+        return {**analysis,'plan':plan,'steps':steps,'scientific_accuracy_verified':False,
+                'assessments':[assessment(step['result']) for step in steps]}
 
     def cancel(self,identity):
         analysis=self.record('analysis',identity)
