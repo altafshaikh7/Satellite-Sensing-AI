@@ -117,3 +117,12 @@ access-token.txt
 
 # Unused local duplicate of the tracked navbar logo
 /apps/web/public/illustrations/logo/
+
+# Keep local demonstration bundles and raster arrays private
+SatQuery-Demo-Kit/
+SatQuery-Demo-Kit-Verified.zip.sha256
+*.npy
+*.npz
+*.sqlite
+*.sqlite3-*
+*.db
