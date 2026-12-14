@@ -105,3 +105,23 @@ Every demo should show the upload, task, answer, one failure case and the report
 The [benchmark report](FINAL_MODEL_ACCURACY_AND_BENCHMARK_REPORT.md) details denominators, training configurations, controls, hash lineage and failure modes. The [test report](FINAL_A_TO_Z_TESTING_REPORT.md) gives commands and check boundaries. The [matrix](FINAL_ISRO_PS_26167_COMPLIANCE_REPORT.md) preserves all original criteria. The [hosting assessment](PRE_DEPLOYMENT_READINESS_REPORT.md) gives the proposed gateway and isolated worker design.
 
 Next priorities are permission-reviewed full benchmark splits, matched change masks, blinded sensor testing, trustworthy spatial grounding, model calibration and broader routing tests. Public deployment additionally requires identity, privacy, license, operational and dependency review. Keep the kit private and use its COMPLETE_PROJECT_DEMO_GUIDE.md for the live walkthrough.
+
+## From question to evidence · completion update
+
+~~~text
+Authenticated TIFF upload and validated 201 manifest
+    ↓
+Ordered image IDs, declared modalities, bounded clause classifier
+    ↓
+Pair, metadata, contract and approval checks
+    ↓
+Durable job, pinned adapter or deterministic statistics
+    ↓
+Original prediction and independent review
+    ↓
+Result view and authorized JSON export
+~~~
+
+A paired presence question requires optical then SAR metadata, a reviewed 120 × 120 encoding and alignment confirmation. Two optical dates need temporal wording. Ambiguous presence questions request clarification. Identical input hashes cannot support change VQA. Metadata is not proof of physical registration. New Fusion records retain the measured encoded means from the exact input bytes. A direction question answered only with yes is preserved but the evidence review abstains.
+
+Optical uses display RGB from identified red/green/blue or named Sentinel-2 B04/B03/B02. Conflicting Sentinel identities are rejected. Byte displays use division by 255. Other supported RGB data use a display percentile stretch with scale and offset, not learned multispectral reasoning. Index tools require verified surface reflectance and calibration metadata, B08 plus B04 for NDVI or B03 for NDWI. Raw SAR, arbitrary units and unsupported channels must not be relabeled. See the [improvement plan](SCIENTIFIC_MODEL_IMPROVEMENT_PLAN.md).
