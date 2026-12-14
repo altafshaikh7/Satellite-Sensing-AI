@@ -1709,3 +1709,13 @@ Scientific acceptance remains partial. Full prescribed benchmarks, target-sensor
 ### Homepage verification
 
 VERIFIED replacement of the inline satellite SVG with the transparent PNG in apps/web/public/illustrations. Updated reference-home.tsx and reference.css. Production build passed and 20/20 viewport widths from 320 to 1920 pixels passed after narrow-screen adjustments. Reduced motion respected. The Earth asset was unchanged. The final isolated browser check recorded no page, console or request errors.
+
+## Final completion work · 2026-12-14
+
+IN_PROGRESS from faf840b. [Ledger](docs/FINAL_COMPLETION_PROGRESS.md), [acceptance report](docs/FINAL_PROJECT_COMPLETION_REPORT.md) and [publication decision](docs/FINAL_GITHUB_PUBLICATION_REPORT.md) supersede earlier counts for this work. R09 corrected paired presence intent, 36/36 development and 20/20 separate prompts. R10–R13 include duplicate temporal rejection, Sentinel band checks, raw answer preservation, direction abstention and verified input measurements. R14 upload manifest reuse, keyboard and contrast corrections. R18 includes a base environment install and Linux guard checks. Private kit now has a supplement covering all 160 previously pending questions. Scientific and public-service acceptance remain BLOCKED. No training, change to model weights or deployment.
+
+Final local verification VERIFIED for the named checks only. 598 passed, five warnings, zero failed/errors/skipped on the host after registry and quota fixes. CUDA replay 40 plus 10 browser workflows and two automatic workspace plans passed. CPU eight executed plans plus one appropriate refusal. Preserve the earlier STATE_DATABASE result, raw outputs and unscored cases. Commands, changed files and outstanding gates are in docs/FINAL_PROJECT_COMPLETION_REPORT.md. GitHub publication WITHHELD. No public deployment.
+
+## Subsequent experimental release decision
+
+Owner approved public source only after the initial hold. Verified the 598-test receipt and reran 28 focused checks. Scientific acceptance and deployment remain blocked. See docs/FINAL_GITHUB_PUBLICATION_REPORT.md from the repository root.
