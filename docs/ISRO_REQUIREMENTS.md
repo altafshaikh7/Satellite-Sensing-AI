@@ -376,3 +376,7 @@ R01/R02/R09/R10/R13/R14/R15 gain one reviewed Sentinel-1 dual-polarization TIFF 
 ### 2026-12-13 — Fusion V1 evidence
 
 R07 IN_PROGRESS: actual joint input execution confirmed for encoded optical and encoded VV/VH patches with ordered image references. The application validates matching grids or requires explicit plain-pair alignment; neither establishes content registration. See [experimental Fusion evidence](FUSION_V1_FINAL_INTEGRATION_REPORT.md). R09/R10/R11/R13/R14/R15/R18 gain private workflow evidence. R12 lacks calibrated confidence. Independent real pair validation, transfer and scientific advantage remain open. No acceptance criteria changed.
+
+### 2026-12-14 — independent final review
+
+See [current R01–R18 findings](FINAL_ISRO_PS_26167_COMPLIANCE_REPORT.md) for separate engineering and scientific decisions against the original acceptance column. Historical phase status is preserved. R07 IN_PROGRESS now includes ten genuine validation-pair browser tests. R09 IN_PROGRESS includes ordered automatic CDVQA and CD dispatch. R16 and R17 BLOCKED for full prescribed and blind sensor evaluations. No acceptance criteria were changed.
