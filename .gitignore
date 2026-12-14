@@ -120,7 +120,11 @@ access-token.txt
 
 # Keep local demonstration bundles and raster arrays private
 SatQuery-Demo-Kit/
-SatQuery-Demo-Kit-Verified.zip.sha256
+SatQuery-Demo-Kit*.zip.sha256
+private-backups/
+*.db-wal
+*.db-shm
+*.db-journal
 *.npy
 *.npz
 *.sqlite
