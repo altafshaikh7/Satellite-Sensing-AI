@@ -10,7 +10,7 @@ ADAPTER = 'ae7fcbd18f293af93b26c88371c57088feba1f2be934d84b0e415ae0f2b99633'
 INDEX = 'STANDALONE_SHA256_MANIFEST.json'
 WEIGHTS = 'adapter/adapter_model.safetensors'
 ROOT = Path(os.getenv('SATQUERY_FUSION_ROOT') or Path(__file__).resolve().parents[4]/'SatQuery-ModelVault'/'Fusion-V1')
-PYTHON = ROOT/'.venv-fusion'/'Scripts'/'python.exe'
+PYTHON = ROOT/'.venv-fusion'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
 DIRECTORY = ROOT/'standalone_release'/'model'
 
 
