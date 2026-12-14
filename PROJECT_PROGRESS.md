@@ -4,7 +4,7 @@
 
 - Project: SatQuery AI; Problem Statement ID: 26167.
 - Organization: ISRO — Department of Space; category: Software; theme: Space Technology.
-- Workspace: `E:\SatQuery-AI\SatQuery-AI`; model vault/training sources remain in sibling directories.
+- Workspace: `the repository root`; model vault/training sources remain in sibling directories.
 - Last updated: 2026-12-07, Asia/Calcutta.
 - Current work: five-module analysis UX and secure image management VERIFIED within tested local scope (final acceptance 2026-12-06). Full regression: 484 passed/0 failed/0 skipped; frontend build/typecheck and 95 responsive checks passed; six successful real-model browser/launcher jobs verified. Overall scientific project remains IN_PROGRESS; SAR/fusion/pixel-change specialists, broader validation, grounding, uncertainty and public deployment remain incomplete.
 - Phase 0 documentation/audit: VERIFIED within the limits recorded below; overall readiness verdict: PARTIAL.
@@ -685,7 +685,7 @@ node browser-smoke.mjs
   owned metadata, preview, planning, durable metadata execution, JSON download and
   unavailable caption; **PASS, 0 browser errors**, mobile width check passed. Desktop
   1440x1000/mobile 390x844 screenshots inspected. Initial artifacts:
-  `.cache/browser-1794590262297/desktop.png`, `mobile.png`, `report.json`.
+  `.cache/browser-run/desktop.png`, `mobile.png`, `report.json`.
 - Workspace checkpoint search used `rg --files --hidden --no-ignore` for safetensors,
   pt/pth/ckpt, excluding environment/dependency/test caches: no checkpoint matches.
 - Git remains all-untracked, `git ls-files` empty; no commit, push, reset or deletion
@@ -751,7 +751,7 @@ on actual resources. No public deployment or next scientific capability is assum
 Final frontend verification after credential-change state clearing: `node
 browser-smoke.mjs` PASS, 0 browser errors; upload/preview/plan/durable run/report,
 model refusal, mobile layout and state-clearing assertions passed. Final artifacts:
-`.cache/browser-1794590654709/desktop.png`, `mobile.png`, `report.json`. Server/browser
+`.cache/browser-run/desktop.png`, `mobile.png`, `report.json`. Server/browser
 were closed by the test. Final documentation check passed (required docs, R01-R18,
 export and lockfile). `git check-ignore` confirms credentials, node_modules, export
 and browser cache are excluded. No backend source changed after the 297-pass run.
@@ -876,7 +876,7 @@ broader deployment. No commit or push is authorized or performed.
 Browser completion captured: `node browser-smoke.mjs` in apps/web PASS, exit 0,
 zero page errors. Actual connect/upload/preview/plan/run/report/statistics/refusal,
 mobile overflow, credential-change clearing and pending-credential-disable assertions
-passed against the local server. Artifacts: `.cache/browser-1794634328343/desktop.png`,
+passed against the local server. Artifacts: `.cache/browser-run/desktop.png`,
 `mobile.png`, `report.json`; mobile screenshot visually reviewed. All imagery is
 synthetic software test data. Browser and temporary server closed by the script.
 
@@ -979,7 +979,7 @@ independently certified. Interactive file size is 7,500 bytes each; CLI supports
   19 routes at 1440,1024,768,390,320 widths (95 no-overflow route/viewport checks),
   real durable result reopening, exact source TIFF comparison, mobile navigation,
   disconnect and supplied-prediction scoring/report provenance assertions.
-  Artifacts `.cache/browser-1794636563934/`: desktop.png, mobile.png,
+  Artifacts `.cache/browser-run/`: desktop.png, mobile.png,
   overview-desktop.png, result-detail.png, report.json, scoring.json, source-download.tif.
   Screenshots were visually reviewed (overview/mobile from preceding successful run
   plus final result-detail). All raster/score fixtures are explicitly synthetic tests.
@@ -1067,7 +1067,7 @@ First full run (before adding the last two tests): `--basetemp=.cache/reference-
 0 page errors; real synthetic TIFF upload, preview, inspect/statistics jobs, JSON report,
 source TIFF byte equality, owned history/reopen, supplied-prediction scoring/export,
 model refusal, local session reload/logout, advanced bearer input and mobile navigation.
-Final browser evidence: `.cache/browser-1794686037861/` (desktop/mobile home, raster and
+Final browser evidence: `.cache/browser-run/` (desktop/mobile home, raster and
 result-detail PNGs; synthetic software-test reports only, never scientific evaluation).
 `node local-launch-smoke.mjs` => PASS: actual init/serve --open-browser, bound loopback,
 one-time bootstrap, reload, API authorization and replay rejection. Isolated private
@@ -1099,8 +1099,8 @@ Includes the retained 332 baseline and 17 new tests. Warnings: existing Starlett
 TestClient deprecation and intentionally ungeoreferenced benchmark fixture. No backend
 source/test changes after this run started. Final frontend build and typecheck passed;
 final browser suite passed after the settings form fix. Final screenshots were visually
-inspected: `.cache/browser-1794686037861/reference-home-desktop.png` and
-`.cache/browser-1794686037861/reference-home-mobile.png`. The mobile screenshot shows
+inspected: `.cache/browser-run/reference-home-desktop.png` and
+`.cache/browser-run/reference-home-mobile.png`. The mobile screenshot shows
 real jobs from a small synthetic browser fixture, not scientific model outputs.
 
 Created this increment:
@@ -1204,7 +1204,7 @@ Actual pre-migration regression: `.venv\Scripts\python.exe -m pytest -q tests --
 => 399 passed, 0 failed/skipped, 2 existing warnings, 301.86s. Python 3.12.14 and
 FastAPI/Rasterio imports pass; pip check clean; Next build and TypeScript exit 0;
 real browser PASS (19 routes x five widths, zero page errors), evidence
-.cache/browser-1794854372585/. These are CURRENT-LOCATION results, not relocation proof.
+.cache/browser-run/. These are CURRENT-LOCATION results, not relocation proof.
 
 Prepared outside repository: E:\SatQuery-Migration-20261117\Migrate-SatQuery.ps1.
 Syntax/plan mode and synthetic backup/junction/mismatch/closure guards tested. Initial
@@ -1323,12 +1323,12 @@ Final commands from apps/web:
 `node browser-smoke.mjs`, `node local-launch-smoke.mjs` all exited zero.
 Real-weight browser: four completed jobs, two per checkpoint, exact raw-answer display,
 correct routing, repeated questions with three total uploads, no stale answer, mobile
-overflow check, zero page errors. Evidence .cache/lora-browser-1795102510881/evidence.json.
+overflow check, zero page errors. Evidence .cache/lora-browser-run/evidence.json.
 Desktop optical and mobile temporal screenshots inspected. CDVQA fixtures are synthetic
 technical tests only; model outputs are genuinely generated, not mocked.
 Final existing browser suite: 19 routes at five widths (95 checks), zero page errors,
 existing upload/raster/report/history/session workflows passed. Evidence:
-.cache/browser-1795102648600. Actual CLI launcher bootstrap/reload/API/replay-rejection
+.cache/browser-run. Actual CLI launcher bootstrap/reload/API/replay-rejection
 passed: .cache/cli-launch-1795102683541. Final full Python result remains 442 passed,
 0 failed, 0 skipped, one expected warning, 296.96s; pip check clean.
 
@@ -1406,13 +1406,13 @@ Fresh final verification:
 - `.venv/Scripts/python.exe -m pip check` => no broken requirements.
 - `npm.cmd run build` and `npm.cmd run typecheck` => PASS, 19 application routes preserved.
 - `node browser-smoke.mjs` => 95 responsive route checks and connected workflows PASS,
-  zero page errors; latest evidence .cache/browser-1795121032473 after UTF-8 label correction.
+  zero page errors; latest evidence .cache/browser-run after UTF-8 label correction.
 - `node local-launch-smoke.mjs` => bootstrap/reload/API/replay security PASS;
   .cache/cli-launch-1795120446642.
 - `node actual-launch-smoke.mjs` => actual PowerShell launcher/GeoTIFF/model/error flows PASS;
   .cache/actual-launch-1795120843398.
 - `node lora-browser-smoke.mjs` => four real inference jobs PASS, zero page errors;
-  .cache/lora-browser-1795120844111. Synthetic CDVQA browser fixtures are not genuine accuracy.
+  .cache/lora-browser-run. Synthetic CDVQA browser fixtures are not genuine accuracy.
 
 Earlier failed/stalled commands are retained in evidence: relative model-path rejection,
 interrupted duplicate evaluation, sandbox TestClient stall, browser inspector response-body
@@ -1473,7 +1473,7 @@ future exceeded 10s while browser suites ran concurrently. Duplicate-job regress
 passes. Cancellation alone passes (3.82s), with actual process termination assertions.
 A sequential full regression is running, with existing timeouts/assertions preserved.
 Artifacts: .cache/ux-focused-20261205.xml, .cache/regression-20261205-ux.xml,
-.cache/browser-1796456404544, .cache/analysis-ux-1796456341791,
+.cache/browser-run, .cache/analysis-ux-run,
 .cache/cli-launch-1796456422082. No fresh full-suite pass claimed yet.
 
 
@@ -1491,9 +1491,9 @@ preserved. No commit or push has been performed.
 
 
 2026-12-06 real-weight browser check: four jobs passed, zero page errors;
-.cache/lora-browser-1796545156951. Optical and CDVQA reused their selected image IDs and
+.cache/lora-browser-run. Optical and CDVQA reused their selected image IDs and
 returned actual adapter outputs. Scientific hallucinations remain visible and uncorrected.
-Earlier Edge startup failure is preserved in .cache/lora-browser-1796545068866; blank-page
+Earlier Edge startup failure is preserved in .cache/lora-browser-run; blank-page
 probes passed and the unchanged harness succeeded on retry. Normal PowerShell-launcher
 verification is now running; final phase status awaits that result.
 
@@ -1520,13 +1520,13 @@ Final verified evidence (dates distinguished):
   .cache/ux-focused-20261205.xml.
 - TypeScript, Next production build (19 routes), pip check and diff whitespace checks passed.
 - 95 responsive route/viewport checks and connected workflows passed, zero page errors;
-  .cache/browser-1796456404544.
+  .cache/browser-run.
 - Five-module slots, unavailable states, actual metadata tools, deletion/cancel/references,
   picker/remove and duplicate-click/lost-response recovery passed;
-  .cache/analysis-ux-1796456341791.
+  .cache/analysis-ux-run.
 - Private-launch bootstrap/reload/API/replay security passed; .cache/cli-launch-1796456422082.
 - 2026-12-06 real-weight browser: 4 jobs passed (2 Optical, 2 CDVQA), zero page errors;
-  .cache/lora-browser-1796545156951. Repeated questions retained identical input IDs/order.
+  .cache/lora-browser-run. Repeated questions retained identical input IDs/order.
 - 2026-12-06 actual PowerShell launcher: 19 routes, genuine GeoTIFF upload/preview, 2 successful
   Optical answers, expected NoData refusal, corrupt upload and expired session handling;
   zero unexpected HTTP/console/page errors; .cache/actual-launch-1796545699858.
@@ -1612,7 +1612,7 @@ IN_PROGRESS. Exact historical CDVQA resources and 255 pairs now recovered; seed 
 
 504 Python tests passed (Dec 9 durable JUnit), including legacy resume compatibility; typecheck/build passed. Fresh CDVQA 222/400 vs historical 220/400, three changed responses; unchanged pair 8/14 with six false positives. Optical/CDVQA CPU-GPU consistency and two genuine temporal browser jobs passed. No scientific improvement claimed. New CD-V1/SAR-V1 release artifacts found read-only; separate integration required, no retraining. Detailed results, permissions, training gates and evidence paths are in docs/SCIENTIFIC_MODEL_IMPROVEMENT.md and docs/EXECUTION_RESUME_STATE.md. Final responsive test and Git delivery are pending at this checkpoint.
 
-Final responsive regression VERIFIED December 12: 19 routes x five widths and connected workflows passed, zero browser errors; .cache/browser-1797020498600. Public-file size/path/credential-pattern review and git diff --check passed. Individual safe commits and normal push authorized; final publication receipt is stored privately after synchronization.
+Final responsive regression VERIFIED December 12: 19 routes x five widths and connected workflows passed, zero browser errors; .cache/browser-run. Public-file size/path/credential-pattern review and git diff --check passed. Individual safe commits and normal push authorized; final publication receipt is stored privately after synchronization.
 
 
 ## 2026-12-12 — Phase O CD-V1 integration IN_PROGRESS
@@ -1646,7 +1646,7 @@ IN_PROGRESS. Private .cache/four-model-cuda-1797052417822/evidence.json records 
 
 ### December 12 recovery after CUDA verification
 
-CUDA evidence .cache/four-model-cuda-1797052417822/evidence.json ended PASS with 10 real jobs, six artifact downloads, 13 routes and no page or HTTP errors. .cache/phase-p/reg2.xml records 546 passed, zero failures, errors or skips in 437.55 s. TypeScript and production build passed with the final sensor readout. Final responsive and isolated UX runs exited 0 in .cache/browser-1797057160503 and .cache/analysis-ux-1797057204916. First 12 single-file commits end at 3c0294c3b. Check .cache/four-model-cpu-1797057134238/evidence.json for the ongoing CPU sequence. Keep .cache/phase-p/commits.json as the private publication ledger.
+CUDA evidence .cache/four-model-cuda-1797052417822/evidence.json ended PASS with 10 real jobs, six artifact downloads, 13 routes and no page or HTTP errors. .cache/phase-p/reg2.xml records 546 passed, zero failures, errors or skips in 437.55 s. TypeScript and production build passed with the final sensor readout. Final responsive and isolated UX runs exited 0 in .cache/browser-run and .cache/analysis-ux-run. First 12 single-file commits end at 3c0294c3b. Check .cache/four-model-cpu-1797057134238/evidence.json for the ongoing CPU sequence. Keep .cache/phase-p/commits.json as the private publication ledger.
 
 ### Final Phase O/P verification - 2026-12-12 (supersedes interim checkpoints)
 
@@ -1690,10 +1690,22 @@ Phase O/P file inventory:
 
 VERIFIED for experimental private application execution; R07 and scientific acceptance remain IN_PROGRESS. Five trained specialists ran through Edge and FastAPI on CUDA. Fusion checkpoint 3612 also ran on CPU. Final pytest (-q tests --basetemp=.cache/fusion-v1/t4 --tb=short --junitxml=.cache/fusion-v1/final.xml): 560 passed, 0 failed/errors/skipped, 5 warnings (duplicate ZIP and four unreferenced fixtures), 327.62 s. TypeScript, production build, pinned Oxlint (40 files, no warnings/errors), all three pip checks, 95 responsive checks and five isolated UX modules passed. The full regression includes the 14 new Fusion tests.
 
-Final CPU .cache/fusion-cpu-1797177555781 PASS (five real jobs on final build, no HTTP or page errors); CUDA .cache/fusion-cuda-1797177175748 PASS (nine jobs before final checkbox styling and unused import cleanup). Earlier successful CPU 1797177046211 also retained. 31 release files rehashed after the last run. Confirmed real cancellation, recovery, private report ownership and cleanup. No additional training or weight changes. Do not reimport existing private registration. The integration run did not publish code or deploy the application.
+Final CPU .cache/fusion-cpu-run PASS (five real jobs on final build, no HTTP or page errors); CUDA .cache/fusion-cuda-run PASS (nine jobs before final checkbox styling and unused import cleanup). Earlier successful CPU 1797177046211 also retained. 31 release files rehashed after the last run. Confirmed real cancellation, recovery, private report ownership and cleanup. No additional training or weight changes. Do not reimport existing private registration. The integration run did not publish code or deploy the application.
 
 Synthetic Fusion diagnostic VV classified high despite measured mean 126.7225 below 141. No approved real encoded Fusion pair found; next scientific action is independent permission-reviewed paired validation and ablation testing, not a production release. Earlier model limitations remain. See [the report](docs/FUSION_V1_FINAL_INTEGRATION_REPORT.md) for file inventory, procedures, timings, failed attempts and limitations.
 
 ### 2026-12-13 — source release review
 
 VERIFIED locally against base 5db3bd1: 20 modified and nine new paths reviewed, no initial staged changes. README.md now distinguishes the five private workflows, prior evaluation metrics and scientific limits. Checked saved final.xml (560 passed) and three successful browser receipts (5 + 9 + 5 jobs). The 95 responsive checks are historical integration evidence. No evaluation or training rerun. Public source excludes private artifacts; local evidence remains under ignored storage. R07 remains IN_PROGRESS. Use git fetch origin and compare HEAD with origin/main to verify publication; publication does not deploy the application.
+
+## Final audit, 14 December 2026
+
+Five trained specialists executed locally. The final Python regression passed 571 tests with zero failures, errors or skips and five fixture warnings. TypeScript, Next production build, lint and 95 responsive checks covering 19 routes passed. Automatic routing matched 35/36 development prompts. CPU automatic temporal VQA followed by mask generation completed.
+
+All 50 genuine primary demonstration cases produced individual results. Two long browser batches failed strict network checks due to HTTP 409 responses. Three post-fix sessions passed. Long-run recurrence is unverified. Reference masks were unavailable for ten demonstration pairs. No operational accuracy or Fusion superiority is claimed.
+
+Scientific acceptance remains partial. Full prescribed benchmarks, target-sensor evaluation, calibration and public security review remain outstanding. No deployment was performed. Private evidence and test inputs are excluded from this source release.
+
+### Homepage verification
+
+VERIFIED replacement of the inline satellite SVG with the transparent PNG in apps/web/public/illustrations. Updated reference-home.tsx and reference.css. Production build passed and 20/20 viewport widths from 320 to 1920 pixels passed after narrow-screen adjustments. Reduced motion respected. The Earth asset was unchanged. The final isolated browser check recorded no page, console or request errors.
