@@ -388,3 +388,7 @@ No original acceptance criterion changed. See [completion review](FINAL_PROJECT_
 ## Follow-up evidence without a change of acceptance criteria
 
 The [current matrix](FINAL_OUTSTANDING_BLOCKER_REPORT.md#traceability-against-unchanged-acceptance-tests) retains all eighteen original test descriptions. R04–R07 and R16 now have more external diagnostic evidence. R09 includes temporal noun and relative-position regressions. R10 checks contradictory unit and band metadata. R11–R12 preserve model outputs alongside limited claim warnings. R13–R15 and R18 include authenticated Linux restart, recovery and report checks. R17 remains BLOCKED. No new full scientific acceptance.
+
+## Frozen-model review · 14 December 2026
+
+The [updated R01–R18 decisions](FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md#r01r18-acceptance) retain every original acceptance test. R01 gains independently measured deterministic spectral tools and R02 has tested grid-preserving exports. R04 and R16 now include every RSVQA LR test question. R12 has partial offline binary evidence only. R17 remains blocked on authorized Cartosat-2S and RISAT imagery. The earlier planning statuses are historical.
