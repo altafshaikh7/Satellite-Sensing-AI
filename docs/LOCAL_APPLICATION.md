@@ -458,3 +458,35 @@ Use one server at a time. Optional SATQUERY_FUSION_CPU_FALLBACK=1 permits one CP
 For Fusion select binary, mcq (include choices in the question), diagnostic, caption or official_caption. Confirm the encoding and order; both plain TIFF inputs require separate confirmation of prior alignment. Ask a short question (up to 1,500 UTF-8 bytes, no template markup) and click Analyze Fusion. Inspect device, time, alignment and raw answer. Download the JSON report or reopen Results. The SAR preview can be a first-band visualization. Do not use the SAR-V1 physical dB input as a Fusion patch.
 
 Unavailable: check local registry approval, manifest, paths, interpreter and the launch environment. Shifted/grid error: check native CRS and transform or supply correctly prepared patches; no silent resampling. Data error: verify dimensions, band tags, scale, NoData, mask and third channel. Memory error: stop and relaunch on CPU. Worker failure: verify dependencies and the pinned inventory; a subsequent request starts a fresh engine. Never resolve errors by editing weights or disabling approval. See [verification and test commands](FUSION_V1_FINAL_INTEGRATION_REPORT.md).
+
+## Ubuntu operator notes after the blocker review
+
+Tested x86-64 WSL Ubuntu in a clean user directory with Python 3.14.4, Node 22.22.0 and npm 10.9.4. This was the base application. Keep the Windows configuration, database, Python environments and model vault separate. Do not copy runtime approval records between systems.
+
+For a clean private checkout with a Python installation including venv and pip, and a compatible native Node distribution, run the following from its root. Do not run init on an existing workspace.
+
+~~~sh
+umask 077
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: -r requirements.lock.txt
+.venv/bin/python -m pip check
+(cd apps/web && npm ci && npm run typecheck && npm run build)
+.venv/bin/python -m backend.app.local init
+SATQUERY_OPEN_BROWSER=0 sh scripts/start-local.sh cpu 8000
+~~~
+
+This Ubuntu installation lacked ensurepip. The isolated test used python3 -m venv --without-pip, verified the pip 26.3.1 universal wheel against the [publisher digest](https://pypi.org/pypi/pip/26.3.1/json), then ran PYTHONPATH="$wheel" .venv/bin/python -m pip install --no-index "$wheel" before the locked install. Use a user-owned path and verify the [Node distribution](https://nodejs.org/dist/v22.22.0/SHASUMS256.txt) before extraction. Neither system packages nor virtualization settings were changed.
+
+The shell launcher uses bearer-only mode by default on WSL and without a display. No browser ticket is generated in this mode. Supply a local bearer in the documented API client. Do not paste it into a URL or shell history. A trusted graphical desktop with a verified private URL handler may use SATQUERY_OPEN_BROWSER=1 for the one-use browser flow. Do not use this option in headless CI, on shared desktops or with a URL handler that logs arguments. Keep loopback binding. Stop with Ctrl+C and restart without reinitializing. The Windows launcher is unchanged.
+
+### Operator-only recovery drill
+
+Run only from trusted operator code with a provisioned state object, its original signed configuration and a private, access-controlled backup parent outside managed storage. Use brand-new absolute directories for both copies.
+
+~~~python
+from backend.app.pipeline.backup import snapshot, restore_copy
+receipt = snapshot(state, backup_directory)
+copy = restore_copy(state, backup_directory, inspection_directory)
+~~~
+
+The SQLite backup API reads a committed snapshot. The restore checks the store-bound HMAC receipt and digest, verifies the new bytes before opening SQLite read-only, checks database integrity, schema, configuration, every signed record and job catalog. Never point these calls at an active data directory. The source-specific key and store identity must remain available. This helper does not recover a completely missing trust root. A failed restore may leave a private incomplete directory. Quarantine it. Do not promote a copy without offline operator review of the original key, marker, job artifacts, input manifests, model approvals and retention state. No automatic rollback, freshness protection, encryption, complete filesystem snapshot or destructive cutover is provided.
