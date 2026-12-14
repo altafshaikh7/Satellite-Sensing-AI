@@ -384,3 +384,7 @@ See [current R01–R18 findings](FINAL_ISRO_PS_26167_COMPLIANCE_REPORT.md) for s
 ## Completion evidence · 14 December 2026
 
 No original acceptance criterion changed. See [completion review](FINAL_PROJECT_COMPLETION_REPORT.md). R09/R10 use metadata-gated paired routing, ordered confirmations, duplicate-content refusal and stricter named Sentinel-2 bands. R11–R13 use a separate assessment and signed input provenance. R14/R15 retain history and report downloads. R16/R17 remain blocked for official claims. R18 includes isolated base verification and a Linux launcher with unverified Linux inference. See tests/test_completion.py and tests/test_status_snapshot.py.
+
+## Follow-up evidence without a change of acceptance criteria
+
+The [current matrix](FINAL_OUTSTANDING_BLOCKER_REPORT.md#traceability-against-unchanged-acceptance-tests) retains all eighteen original test descriptions. R04–R07 and R16 now have more external diagnostic evidence. R09 includes temporal noun and relative-position regressions. R10 checks contradictory unit and band metadata. R11–R12 preserve model outputs alongside limited claim warnings. R13–R15 and R18 include authenticated Linux restart, recovery and report checks. R17 remains BLOCKED. No new full scientific acceptance.
