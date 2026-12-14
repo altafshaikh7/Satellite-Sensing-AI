@@ -303,3 +303,11 @@ Use the published audit numbers as historical. The additional CPU run covered 16
 **What can you claim about a new location?** The five VRSBench captions repeated unsupported claims about country and season. Show the image, the separate uncertainty assessment and any authenticated acquisition metadata. Require independent validation for claims about unseen geography.
 
 **What ran on Linux?** A clean native web build and authenticated local API with upload, preview, two deterministic steps, restart and report retrieval. No claim about Linux execution of the five trained artifacts. See the [handover](FINAL_OUTSTANDING_BLOCKER_REPORT.md).
+
+## Evidence update for judging · 14 December 2026
+
+**What can you show live?** Upload the two dated Sentinel-2B stacks from the private frozen supplement. Show NDVI on date one, adjust the opacity, inspect valid samples, compare both dates and open the signed analysis report. The second date raised the joint mean NDVI by about 0.031. This does not establish why it changed.
+
+**What changed scientifically?** All 10,004 RSVQA LR questions ran. Optical V4 had 37.32% exact accuracy and no correct rural/urban labels. A separate yes/no calibration reduced Brier loss without increasing accuracy. No case reached 0.70 after scaling.
+
+**What remains unproven?** No endorsed Cartosat-2S and RISAT comparison, learned whole-spectrum reasoning, calibrated general VQA or fusion advantage. Explain the [full assessment](FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md) before citing any benchmark.
