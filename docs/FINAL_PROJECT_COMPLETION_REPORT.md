@@ -141,3 +141,7 @@ node .cache/completion/workspace.mjs cuda DF
 - docs/SCIENTIFIC_MODEL_IMPROVEMENT_PLAN.md
 - scripts/start-local.sh
 - tests/test_completion.py
+
+## Superseding acceptance boundary
+
+The [blocker report](FINAL_OUTSTANDING_BLOCKER_REPORT.md) gives the current release decision. Confirmed engineering corrections cover session ambiguity, environment exposure, Linux exit handling, isolated recovery and input-aware routing. The newly measured 4/22 VRSBench and 27/100 RSVQA answers and 8.98% external footprint F1 limit the claims that can be made about model quality. No test result constitutes production approval. Retain the earlier report for historical comparison.
