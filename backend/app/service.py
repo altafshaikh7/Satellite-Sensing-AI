@@ -28,14 +28,18 @@ class Query(Contract):
 
     @model_validator(mode='after')
     def require_question(self):
-        if self.task=='optical_sar':
+        if self.task=='optical_sar' or (self.task is None and classify(self.question or '')[0]==['optical_sar'] and self.fusion_task):
             if not self.fusion_task or self.answer_kind!='free_text' or self.options:
                 raise ValueError('Specify the Fusion task and include any choices in the question.')
         elif self.fusion_task or self.prealigned or self.encoded_order_confirmed:
-            raise ValueError('Fusion flags require the explicit optical_sar task.')
+            raise ValueError('Fusion flags require an opticalâ€“SAR workflow.')
         if self.task!='change_detection' and (not self.question or not self.question.strip()):
             raise ValueError('This task requires a nonblank question.')
         return self
+
+
+def clauses(text):
+    return [part.strip() for part in re.split(r'\s+(?:and then|then)\s+|;',text.strip(),flags=re.I)]
 
 
 def classify(text):
@@ -44,10 +48,10 @@ def classify(text):
     if not text: return [],'AMBIGUOUS_QUERY'
     if re.search(r'\b(execute|shell|python|powershell|download|delete|weather|forecast)\b',text):
         return [],'UNSUPPORTED_QUERY'
-    clauses=re.split(r'\s+(?:and then|then)\s+|;',text)
-    if len(clauses)>4:return [],'WORKFLOW_LIMIT'
+    parts=clauses(text)
+    if len(parts)>4:return [],'WORKFLOW_LIMIT'
     tasks=[]
-    for clause in clauses:
+    for clause in parts:
         matches=[]
         for task,pattern in (
             ('statistics',r'\b(statistics|histogram|valid pixels)\b'),
@@ -55,9 +59,9 @@ def classify(text):
             ('ndwi',r'\bndwi\b'),
             ('inspect',r'\b(metadata|crs|resolution|bands|inspect)\b'),
             ('caption',r'\b(describe|caption|summarize)\b'),
-            ('grounding',r'\b(locate|localize|bounding box|ground)\b'),
-            ('change_detection',r'\b(change mask|segment changes)\b'),
-            ('change_vqa',r'\b(changed|changes|before|after)\b'),
+            ('grounding',r'\b(highlight|locate|localize|bounding box|ground)\b'),
+            ('change_detection',r'\b(change mask|segment changes|map changed pixels)\b'),
+            ('change_vqa',r'\b(changed|changes|before|after|increased?|decreased?|remained unchanged)\b'),
             ('optical_sar',r'\b(fusion|joint|optical and sar)\b'),
             ('sar_interpretation',r'\b(sar|polarization|backscatter)\b'),
             ('multispectral_interpretation',r'\b(multispectral|swir|nir)\b')):
@@ -70,6 +74,27 @@ def classify(text):
             else:return [],'AMBIGUOUS_QUERY'
         tasks.append(matches[0])
     return tasks,None
+
+
+def route(query,modalities):
+    if query.task:
+        return [(query.task,query.question)],None
+    tasks,error=classify(query.question)
+    if error:
+        return [],error
+    steps=[]
+    for task,part in zip(tasks,clauses(query.question),strict=True):
+        if task=='vqa' and modalities==['sar']:
+            task='sar_interpretation'
+        if task=='caption' and modalities==['optical']:
+            # The approved optical adapter accepts descriptive prompts via VQA.
+            task='vqa'
+        steps.append((task,part))
+        if task=='change_vqa' and re.search(r'\bwhere\b',part,re.I):
+            steps.append(('change_detection',None))
+    if len(steps)>4:
+        return [],'WORKFLOW_LIMIT'
+    return steps,None
 
 
 class AnalysisService:
@@ -113,9 +138,9 @@ class AnalysisService:
     def plan(self,query):
         query=Query.model_validate(query)
         manifests=[self.image(i)[0] for i in query.image_ids]
-        tasks,error=([query.task],None) if query.task else classify(query.question)
+        tasks,error=route(query,[m.file_metadata.modality for m in manifests])
         steps=[]
-        for index,task in enumerate(tasks):
+        for index,(task,prompt) in enumerate(tasks):
             step={'index':index,'task':task,'depends_on':list(range(index)), 'job':None,'error':None}
             try:
                 paired=task in ('change_detection','change_vqa','optical_sar')
@@ -141,8 +166,9 @@ class AnalysisService:
                     selected=candidates[0]
                     card=self.registry.record(selected['model_id'],selected['version'])['metadata']
                     req=InferenceRequest(model_id=card['model_id'],model_version=card['version'],task=task,
-                        preprocessing_version=card['preprocessing_version'],question=query.question,
-                        answer_kind=query.answer_kind,options=query.options,fusion_task=query.fusion_task,
+                        preprocessing_version=card['preprocessing_version'],question=prompt,
+                        answer_kind='free_text' if task=='change_detection' else query.answer_kind,
+                        options=[] if task=='change_detection' else query.options,fusion_task=query.fusion_task,
                         prealigned=query.prealigned,encoded_order_confirmed=query.encoded_order_confirmed)
                     job=Job(operation='infer',image_ids=query.image_ids,inference=self.registry.pin(req))
                 step['job']=job.model_dump(mode='json')
@@ -150,7 +176,7 @@ class AnalysisService:
             steps.append(step)
         identity=uuid.uuid4().hex
         plan={'schema_version':'1.0','plan_id':identity,'query':query.model_dump(),'created_at':time.time(),
-              'router':'explicit-task-v1' if query.task else 'deterministic-lexical-v1','input_hashes':{m.image_id:m.sha256 for m in manifests},
+              'router':'explicit-task-v1' if query.task else 'deterministic-lexical-v2','input_hashes':{m.image_id:m.sha256 for m in manifests},
               'steps':steps,'status':'ready' if not error and all(s['error'] is None for s in steps) else 'blocked',
               'error':error,'limitation':'Ordered bounded tools, not general reasoning. Metadata inspection is not visual inference.'}
         with self.storage.state.transaction() as db:
@@ -180,7 +206,7 @@ class AnalysisService:
 
     def record(self,kind,identity):
         if not re.fullmatch('[0-9a-f]{32}',identity):raise PipelineError('NOT_FOUND','Record not found.')
-        with self.storage.state.transaction() as db:
+        with self.storage.state.transaction(read_only=True) as db:
             if not db.execute('SELECT 1 FROM records WHERE name=?',(kind+':'+identity,)).fetchone():raise PipelineError('NOT_FOUND','Record not found.')
             return self.storage.state.get(db,kind+':'+identity)
 
