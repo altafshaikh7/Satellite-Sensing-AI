@@ -1,0 +1,9 @@
+{
+  "root": "/var/lib/satquery/users",
+  "signing_key": "/etc/satquery/store.key",
+  "web": "/opt/satquery/app/apps/web/out",
+  "clients": {"REPLACE_WITH_APPROVED_LEAF_DER_SHA256": "operator"},
+  "cert": "/etc/satquery/server.pem",
+  "tls_key": "/etc/satquery/server.key",
+  "ca": "/etc/satquery/client-ca.pem"
+}
