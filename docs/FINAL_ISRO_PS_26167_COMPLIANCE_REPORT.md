@@ -38,3 +38,7 @@ See [model evidence](FINAL_MODEL_ACCURACY_AND_BENCHMARK_REPORT.md), [execution](
 ## Post-audit changes
 
 The [completion report](FINAL_PROJECT_COMPLETION_REPORT.md) supersedes the routing count for the development set. R09 dispatch improved to 36/36, with a separate 20/20 challenge. R11 now includes deterministic stored means for new Fusion responses and direction abstention. R12 remains uncalibrated. These changes do not establish scientific accuracy, grounding, operational deployment or sensor compatibility.
+
+## Blocker-resolution evidence
+
+Refer to the [latest matrix](FINAL_OUTSTANDING_BLOCKER_REPORT.md) for unchanged acceptance tests and current evidence. The earlier absence of external optical tests is superseded by bounded VRSBench and RSVQA inference. CDVQA official imagery, original generic references, independent calibration and authorized target sensors remain unavailable. The added building-change masks do not label the original scenes. The captioning alternative executes, with repeated unsupported location and seasonal claims. No semantic grounding claim.
