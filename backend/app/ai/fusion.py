@@ -69,6 +69,17 @@ def pixels(path,recipe,limits,registry):
     return np.moveaxis(bands,0,-1).tobytes()
 
 
+def encoded_means(inputs):
+    """Measure the exact interleaved model inputs, never infer physical units."""
+    result = {}
+    for (raw, recipe), role, channel, key in zip(
+            inputs, ('optical', 'sar'), (1, 0), ('encoded_green_mean', 'encoded_vv_mean'), strict=True):
+        if recipe['role'] != role or len(raw) != 120 * 120 * 3:
+            raise PipelineError('FUSION_FORMAT', 'Expected ordered 120 x 120 RGB composites.')
+        result[key] = str(float(np.frombuffer(raw, dtype=np.uint8)[channel::3].mean()))
+    return result
+
+
 class FusionAdapter:
     def __init__(self,folder):
         self.folder=Path(folder)
@@ -90,7 +101,7 @@ class FusionAdapter:
             (self.folder/name).unlink()
         answer=result.pop('prediction')
         self.environment={k:str(v) for k,v in result.items()}
-        self.environment.update(alignment=inputs[0][1]['alignment'],checkpoint='3612')
+        self.environment.update(alignment=inputs[0][1]['alignment'],checkpoint='3612',**encoded_means(inputs))
         return RawPrediction(task='optical_sar',answer=answer,evidence_image_ids=[r['image_id'] for _,r in inputs])
 
     def close(self):
