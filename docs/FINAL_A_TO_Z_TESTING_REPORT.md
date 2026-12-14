@@ -85,3 +85,65 @@ Five trained specialists executed locally. The final Python regression passed 57
 All 50 genuine primary demonstration cases produced individual results. Two long browser batches failed strict network checks due to HTTP 409 responses. Three post-fix sessions passed. Long-run recurrence is unverified. Reference masks were unavailable for ten demonstration pairs. No operational accuracy or Fusion superiority is claimed.
 
 Scientific acceptance remains partial. Full prescribed benchmarks, target-sensor evaluation, calibration and public security review remain outstanding. No deployment was performed. Private evidence and test inputs are excluded from this source release.
+
+## Completion run · 14 December 2026
+
+Commands from the repository root, using unused test paths and isolated stores. No real training is required.
+
+~~~powershell
+.venv/Scripts/python.exe -m pytest -q tests/test_completion.py tests/test_status_snapshot.py --tb=short
+.venv/Scripts/python.exe -m pytest -q tests --tb=short --junitxml=.cache/completion/replay.xml
+.venv/Scripts/python.exe -m pip check
+.cache/gpu-env/Scripts/python.exe -m pip check
+../SatQuery-ModelVault/Fusion-V1/.venv-fusion/Scripts/python.exe -m pip check
+.venv/Scripts/python.exe ../SatQuery-Demo-Kit/verify.py --strict
+git diff --check
+~~~
+
+The initial sandbox test run had 590 passes and five failures in Windows hard-link and junction creation. Permission denial occurred in test setup. Rerunning on the host with two additional tests passed 597 with five warnings. The first long replay completed 10 Fusion jobs. A second captured 16 successful jobs then S07 failed inside the result with STATE_DATABASE. The HTTP error list was empty. No cause is inferred for every prior 409. The specific registry writer reservation reproduced STATE_DATABASE under an outstanding write in test_status_snapshot.py. Retrieval now uses an authenticated committed snapshot. Per-directory checks replace repeated per-file ancestor walks without removing quota accounting, signature checks or link rejection. Both snapshot tests then passed. The [final completion report](FINAL_PROJECT_COMPLETION_REPORT.md) records the later retest.
+
+TypeScript, oxlint 1.30.0 (40 files), production export, 19 routes at five widths and specialist UX smoke passed. Test stores exercised upload, previews, statistics, reconnect, history, report and source downloads, blocked model states, deletion, retry after lost submission and mobile navigation. Seven Edge views sampled 56 Tab stops with solid 2px outlines. Four contrast issues included sidebar attribution, step numbers, homepage credit and workspace placeholder text. After targeted color changes no subthreshold values remained in 206 sampled text elements with opaque CSS backgrounds. Gradients, images, screen-reader interactions and full WCAG conformance were not certified. Satellite PNG digest remained eed95472d462b7ac8cf9d6d10864f24e9738ebf750bec21ad34ab1cc8cde9784.
+
+Clean Windows Python 3.12 venv installation initially lacked cached wheels, then succeeded with the package registry. A second check verified the updated lock after pip 26.3.1. Isolated base tests passed 42 checks with one Starlette TestClient deprecation warning. The same fresh base and existing static export passed browser-smoke using test-only fixture storage. Private model provisioning, inference, GPU and browser batch runs use the original registered workstation, not a second clean machine.
+
+### Automatic CPU service
+
+Original prompts and input identities replayed against the prior analysis records. The four generated text answers remained identical. Model scores are kept separate from the evidence review. No independent labels are available for these exact five prompts.
+
+| Query | Execution and before/after comparison | Verdict |
+|---|---|---|
+| Describe land cover and major objects | Optical generated the same unsupported location, season and area claims. Review warns against reliance on them. | PARTIAL |
+| Highlight the water body | Grounding identified but unavailable on both attempts. No spatial mask produced. | BLOCKED |
+| What changed and where? | CDVQA identified buildings and CD-V1 independently predicted 55,543 changed pixels. No semantic link is verified. | PARTIAL |
+| Identify built-up and water with both modalities | Fusion again gave only a built-up answer. Added stored means do not supply the missing water answer or positions. | FAIL |
+| Direction of built-up change | CDVQA again failed to choose a direction. New review explicitly abstains. | FAIL for model response |
+
+Eight of nine requested plans executed, eleven steps completed, one appropriate grounding refusal. Two multi-step plans completed including inspection → statistics → VQA and temporal VQA → generic mask. A confirmed joint presence question returned a negative answer without a verified reference. Stored VV mean agreed with the independent statistics operation. One arithmetic agreement is not a measure of semantic system accuracy.
+
+## Final post-fix verification
+
+Final host regression: **598 passed, 0 failed, 0 errors, 0 skipped**, 5 fixture warnings in 243.86 seconds. JUnit host2.xml. The additional test reproduced the registry lookup failure under a pending writer before the fix and verified the committed read afterwards. The 40-case and 10-case authenticated CUDA batches then completed with zero recorded page errors or HTTP responses at 400 or above. These bounded results do not rule out failures under concurrent heavy processes. The exact mixed CPU/CUDA workload at the earlier failure was not reproduced on the final build.
+
+| CUDA module | Completed | Reference agreement | Median seconds from Analyze to result checks |
+|---|---:|---|---:|
+| Optical |10|8/10|15.91|
+| SAR |10|5/10|20.17|
+| CDVQA |10|Unscored|31.57|
+| CD |10|Unscored|6.77|
+| Fusion |10|9/10|4.71|
+
+The timings exclude upload and report download. The private verification rejoined model IDs, ordered inputs, report identities and device fields. CD downloads matched all 30 artifact hashes. A separate CUDA browser workspace run confirmed both an automatic temporal two-model workflow and a confirmed pair-presence Fusion workflow. The VV measurement matched the single-input statistics tool. CPU and CUDA runs demonstrate execution, not scientific equivalence. No new accuracy is inferred from duplicate cases.
+
+Private receipts are in .cache/completion/final40.log, final10.log and workspace.log. Their first lines point to the original evidence directories. Earlier failures are preserved in first.log and second.log (private harness path check, corrected before launch), F.log and OSCD.log (first Fusion pass and subsequent durable transaction failure). See auto.log for CPU plans. Keep session capture directories private. Recheck saved results from repository root without repeating inference:
+
+~~~powershell
+.venv/Scripts/python.exe .cache/completion/receipts.py final40 final10 workspace
+~~~
+
+To generate separate new captures only on the provisioned operator machine, run each command serially. They create private jobs and require sufficient storage. The scripts are private local verification utilities.
+
+~~~powershell
+node .cache/completion/final.mjs cuda OSCD
+node .cache/completion/final.mjs cuda F
+node .cache/completion/workspace.mjs cuda DF
+~~~
