@@ -19,6 +19,9 @@ def main():
     args=parser.parse_args();repo=Path(__file__).resolve().parents[2]
     config=safe_path(Path(args.config).absolute())
     if args.action=='init':
+        if os.name == 'posix':
+            # This CLI exits after init. Restrict all newly created credentials.
+            os.umask(0o077)
         if config.exists():raise SystemExit('Configuration already exists; refusing to overwrite credentials.')
         directory=safe_path(config.parent);directory.mkdir(parents=True,exist_ok=True)
         keyfile=directory/'manifest.key';tokenfile=directory/'access-token.txt'
