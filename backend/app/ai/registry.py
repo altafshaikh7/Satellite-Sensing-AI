@@ -150,7 +150,7 @@ class ModelRegistry:
 
     def record(self,model_id,version):
         key=self.key(model_id,version)
-        with self.storage.state.transaction() as db:
+        with self.storage.state.transaction(read_only=True) as db:
             if not db.execute('SELECT 1 FROM records WHERE name=?',(key,)).fetchone():raise PipelineError('MODEL_UNAVAILABLE','Requested model version is not registered.')
             record=self.storage.state.get(db,key)
         card=ModelMetadata.model_validate(record['metadata'])
@@ -192,7 +192,7 @@ class ModelRegistry:
 
     def candidates(self,task,manifests,*,compatible_only=False):
         from .preprocessing import prepare_inputs
-        with self.storage.state.transaction() as db:records=self.storage.state.records(db,'model:')
+        with self.storage.state.transaction(read_only=True) as db:records=self.storage.state.records(db,'model:')
         result=[]
         for _,record in records:
             card=ModelMetadata.model_validate(record['metadata'])
