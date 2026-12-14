@@ -7,7 +7,7 @@ import queue
 import subprocess
 import threading
 
-from .fusion_release import PYTHON
+from .fusion_release import PYTHON, ROOT
 from backend.app.pipeline.files import PipelineError, read_json, write_json
 from backend.app.pipeline.runner import resident_bytes
 
@@ -34,7 +34,7 @@ class Engine:
             self.device=device
             env={k:v for k,v in os.environ.items() if k.upper() in
                  ('SYSTEMROOT','WINDIR','TEMP','TMP','PATH','USERPROFILE','USERNAME','LOCALAPPDATA','APPDATA','SYSTEMDRIVE')}
-            env.update(HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',OMP_NUM_THREADS='2',TOKENIZERS_PARALLELISM='false')
+            env.update(SATQUERY_FUSION_ROOT=str(ROOT),HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',OMP_NUM_THREADS='2',TOKENIZERS_PARALLELISM='false')
             if not PYTHON.is_absolute() or not PYTHON.is_file():
                 raise PipelineError('FUSION_WORKER','Private Fusion interpreter unavailable.')
             self.process=subprocess.Popen([str(PYTHON),'-I','-B','-u',str(Path(__file__).with_name('fusion_worker.py')),device],
