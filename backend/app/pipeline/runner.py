@@ -11,6 +11,22 @@ import time
 from .files import PipelineError, safe_path, write_json, read_json
 
 
+def worker_environment():
+    """Do not forward the launcher config, tokens or Python import overrides."""
+    allowed = {
+        'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'PATH', 'TEMP', 'TMP', 'TMPDIR',
+        'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'HOME', 'LANG', 'LC_ALL',
+        'CUDA_VISIBLE_DEVICES', 'SATQUERY_DEVICE', 'SATQUERY_CD_TILING',
+        'SATQUERY_FUSION_ROOT',
+    }
+    env = {k: v for k, v in os.environ.items() if k.upper() in allowed}
+    env.update(GDAL_NUM_THREADS='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
+               MKL_NUM_THREADS='1', PROJ_NETWORK='OFF', PYTHONDONTWRITEBYTECODE='1',
+               PYTHONNOUSERSITE='1', HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1',
+               TOKENIZERS_PARALLELISM='false')
+    return env
+
+
 def resident_bytes(process):
     if os.name == 'nt':
         class Counters(ctypes.Structure):
@@ -28,8 +44,21 @@ def resident_bytes(process):
         # Commit as well as RSS: avoid a false low reading after paging.
         return max(counters.WorkingSetSize, counters.PagefileUsage)
     status = Path(f'/proc/{process.pid}/status').read_text()
-    return max(int(line.split()[1])*1024 for line in status.splitlines()
-               if line.startswith(('VmRSS:', 'VmSize:')))
+    return proc_memory(process, status)
+
+
+def proc_memory(process, status):
+    counters = [int(line.split()[1])*1024 for line in status.splitlines()
+                if line.startswith(('VmRSS:', 'VmSize:'))]
+    if not counters:
+        # Linux can release the address space before waitpid reports exit.
+        # Only end monitoring once termination is confirmed.
+        try:
+            process.wait(timeout=0.05)
+        except subprocess.TimeoutExpired as exc:
+            raise PipelineError('MONITOR_FAILED', 'Missing worker memory counters.') from exc
+        return 0
+    return max(counters)
 
 
 def tree_bytes(directory):
@@ -84,9 +113,7 @@ class Runner:
                 request={**request,'coordination':{'root':str(self.coordination_root),'identity':identity,
                     'slots':self.budgets.concurrency,'deadline':deadline}}
             write_json(request_file, request, self.budgets.max_manifest_bytes)
-            env = os.environ.copy()
-            env.update(GDAL_NUM_THREADS='1', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1',
-                       PROJ_NETWORK='OFF', PYTHONDONTWRITEBYTECODE='1')
+            env = worker_environment()
             # Imports are from the application checkout, never the input directory.
             root = Path(__file__).resolve().parents[3]
             process = subprocess.Popen([sys.executable, '-m', 'backend.app.pipeline.worker', str(request_file)],
