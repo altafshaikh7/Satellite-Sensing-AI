@@ -39,7 +39,8 @@ class InputManifest(Contract):
 
 
 class Job(Contract):
-    operation: Literal['inspect', 'reproject', 'align', 'infer', 'preview', 'ndvi', 'ndwi', 'statistics']
+    operation: Literal['inspect', 'reproject', 'align', 'infer', 'preview', 'ndvi','ndwi','mndwi','ndbi','savi','evi','nbr','ndre','true_color','false_color','delta_ndvi', 'statistics']
+    threshold: float | None = Field(default=None,strict=True,allow_inf_nan=False,ge=-2,le=2,exclude_if=lambda v: v is None)
     image_ids: list[str] = Field(min_length=1, max_length=2)
     grid: TargetGrid | None = None
     workflow: Literal['optical_sar', 'bitemporal'] | None = None
@@ -55,7 +56,9 @@ class Job(Contract):
             raise ValueError('Only internal image IDs are accepted.')
         if (self.inference is not None)!=(self.operation=='infer'):
             raise ValueError('Only inference jobs require an inference request.')
-        paired=self.operation=='align' or self.operation=='infer' and self.inference.task in ('optical_sar','change_detection','change_vqa')
+        if self.threshold is not None and self.operation not in ('ndvi','ndwi','mndwi','ndbi','savi','evi','nbr','ndre','delta_ndvi'):
+            raise ValueError('Only spectral indices support a threshold.')
+        paired=self.operation in ('align','delta_ndvi') or self.operation=='infer' and self.inference.task in ('optical_sar','change_detection','change_vqa')
         if len(self.image_ids) != (2 if paired else 1):
             raise ValueError('Wrong input count.')
         if (self.grid is not None) != (self.operation == 'reproject'):
