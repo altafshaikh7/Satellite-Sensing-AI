@@ -92,3 +92,9 @@ The private Demo Kit supplement covers 160 additional CPU prompts. See 10_Comple
 ## Independent verification after the experimental release
 
 The Windows application integrates five local specialists. The latest diagnostics include **4/22 VRSBench VQA**, **27/100 RSVQA LR** and **8.98% F1 on a separate building-footprint change comparison**. Each covers a different task and selection. Neither integration nor a high background pixel accuracy establishes scientific validity. The [acceptance report](docs/FINAL_OUTSTANDING_BLOCKER_REPORT.md) supersedes earlier readiness summaries. See [Linux and recovery notes](docs/LOCAL_APPLICATION.md) for the verified base setup. Private models, data, registrations and demonstration archives remain separate. No production deployment or ISRO approval.
+
+## Frozen-model scientific update · 14 December 2026
+
+For the latest evidence use the [completion report](docs/FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md). The five trained specialists remain unchanged. Use Workspace with a named, calibrated Sentinel-2 or compatible Landsat 8/9 surface-reflectance stack. Ask “NDVI above 0.4”, “Generate a false-color composite” or, with ordered compatible Sentinel scenes, “Compare vegetation conditions between two compatible dates.” Inspect the quality mask, distribution, measurements and downloadable raster before interpretation. No arbitrary TIFF compatibility or universal class threshold is implied.
+
+Optical V4 exact match was 3,733/10,004 on the RSVQA LR test split. The separate binary calibration experiment did not justify live answer probabilities. HR imagery, VRSBench rights, CDVQA test pairs, native change references and target-sensor validation remain unresolved. Experimental local use only.
