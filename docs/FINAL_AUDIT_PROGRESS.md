@@ -43,3 +43,7 @@ R01–R18 decisions use the owner's extended status vocabulary in FINAL_ISRO_PS_
 |29 demonstration|VERIFIED|All five live specialists and automatic two-model execution captured|
 |30 viva|VERIFIED|115 Q&A and five timed walkthroughs|
 |31 archive|VERIFIED|Owner-only archive and independent hash verification completed. Outstanding gates remain listed|
+
+## Follow-up outside the original audit
+
+VERIFIED separate SpaceNet building diagnostics, VRSBench and RSVQA sample receipts, source inventory and Ubuntu application checks. BLOCKED complete official evaluation, target transfer and public deployment. The [resolution ledger](FINAL_BLOCKER_RESOLUTION_PROGRESS.md) preserves this follow-up separately. Original audit data remains unchanged.
