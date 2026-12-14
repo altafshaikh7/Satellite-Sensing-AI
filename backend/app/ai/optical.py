@@ -19,6 +19,10 @@ def rgb_mapping(metadata):
     if all(names.count(n)==1 for n in rgb) and all(colors.count(n)==1 for n in rgb):
         if [names.index(n) for n in rgb]!=[colors.index(n) for n in rgb]:
             raise PipelineError('BAND_MISMATCH','Band names conflict with RGB color interpretation.')
+    if ('sentinel-2' in sensor or 'sentinel_2' in sensor) and any(n in names for n in ('b04','b03','b02')):
+        for name,color in zip(('b04','b03','b02'),rgb):
+            if names.count(name)>1 or (color in colors and names[colors.index(color)] not in ('',name,color)):
+                raise PipelineError('BAND_MISMATCH','Sentinel-2 identities conflict with display channel order.')
     for observed, required, source in ((names, ['red','green','blue'], 'band_names'),
                                         (colors, ['red','green','blue'], 'color_interpretation')):
         if all(observed.count(n)==1 for n in required):
