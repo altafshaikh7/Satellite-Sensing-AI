@@ -1,5 +1,7 @@
 """Authenticated loopback application. No public-deployment readiness claim."""
 from contextlib import asynccontextmanager
+from collections import deque
+import time
 import hashlib
 import hmac
 import json
@@ -58,6 +60,18 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
     sessions=LocalSessions(tokens.values())
     app.state.local_sessions=sessions
 
+    # A bounded single-process guard for the local launcher. Never trust proxy headers.
+    writes={user:deque() for user in set(tokens.values())}
+    exchanges=deque()
+    def throttle(events,limit):
+        with guard:
+            now=time.monotonic()
+            while events and events[0]<=now-60:
+                events.popleft()
+            if len(events)>=limit:
+                raise HTTPException(429,'Request budget exhausted.',headers={'Retry-After':'60'})
+            events.append(now)
+
     @app.middleware('http')
     async def local_boundary(request,call_next):
         if request.url.hostname not in ('127.0.0.1','localhost','testserver'):
@@ -67,7 +81,7 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
             return JSONResponse({'error':{'code':'CROSS_ORIGIN_DENIED'}},status_code=403)
         if request.method=='POST' and request.url.path!='/api/images':
             length=request.headers.get('content-length')
-            if length is None or not length.isdigit():return JSONResponse({'error':{'code':'CONTENT_LENGTH_REQUIRED'}},status_code=411)
+            if len(request.headers.getlist('content-length'))!=1 or not re.fullmatch(r'[0-9]{1,12}',length or ''):return JSONResponse({'error':{'code':'CONTENT_LENGTH_REQUIRED'}},status_code=411)
             if int(length)>16384:return JSONResponse({'error':{'code':'REQUEST_TOO_LARGE'}},status_code=413)
         response=await call_next(request)
         response.headers['X-Content-Type-Options']='nosniff'
@@ -78,15 +92,21 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
 
     def authenticated(request:Request):
         auth=request.headers.get('authorization','')
-        if not auth and request.cookies.get(COOKIE):return service_for(sessions.user(request))
-        if not auth.startswith('Bearer ') or not 32<=len(auth[7:])<=512:raise HTTPException(401,'Authentication required.')
-        actual=hashlib.sha256(auth[7:].encode()).hexdigest()
-        user=next((u for digest,u in tokens.items() if hmac.compare_digest(digest,actual)),None)
-        if user is None:raise HTTPException(401,'Authentication required.')
+        if not auth and request.cookies.get(COOKIE):
+            user=sessions.user(request)
+        else:
+            if not auth.startswith('Bearer ') or not 32<=len(auth[7:])<=512:
+                raise HTTPException(401,'Authentication required.')
+            actual=hashlib.sha256(auth[7:].encode()).hexdigest()
+            user=next((u for digest,u in tokens.items() if hmac.compare_digest(digest,actual)),None)
+            if user is None:raise HTTPException(401,'Authentication required.')
+        if request.method not in ('GET','HEAD'):
+            throttle(writes[user],120)
         return service_for(user)
 
     @app.post('/api/session/bootstrap')
     def bootstrap(body:LaunchRequest,request:Request):
+        throttle(exchanges,30)
         value=sessions.exchange(request,body.ticket)
         response=JSONResponse({'session':'local','expires_in_seconds':8*3600})
         response.set_cookie(COOKIE,value,max_age=8*3600,httponly=True,samesite='strict',secure=False,path='/api')
@@ -126,13 +146,13 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
 
     @app.get('/api/images/deletions')
     def pending_deletions(service=Depends(authenticated)):
-        with service.storage.state.transaction() as db:
+        with service.storage.state.transaction(read_only=True) as db:
             return [{'image_id':r['image_id'],'status':r['status']} for _,r in
                     service.storage.state.records(db,'image-deletion:') if r['status']=='deleting']
 
     @app.get('/api/overview')
     def overview(service=Depends(authenticated)):
-        with service.storage.state.transaction() as db:
+        with service.storage.state.transaction(read_only=True) as db:
             jobs=[r for _,r in service.storage.state.records(db,'job:')]
             analyses=service.storage.state.records(db,'analysis:')
             assets=service.storage.state.records(db,'asset:')
@@ -142,7 +162,7 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
 
     @app.get('/api/analyses')
     def history(offset:int=QueryParameter(0,ge=0),limit:int=QueryParameter(25,ge=1,le=100),service=Depends(authenticated)):
-        with service.storage.state.transaction() as db:
+        with service.storage.state.transaction(read_only=True) as db:
             records=[r for _,r in service.storage.state.records(db,'analysis:')]
             records.sort(key=lambda r:(r['created_at'],r['analysis_id']),reverse=True)
             items=[]
@@ -187,6 +207,12 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
         storage=service.storage;identity=uuid.uuid4().hex
         folder=inside(storage.root,storage.root/'temporary'/identity)
         limit=storage.budgets.max_input_bytes
+        declared=request.headers.get('content-length')
+        if declared is not None:
+            if len(request.headers.getlist('content-length'))!=1 or not re.fullmatch(r'[0-9]{1,12}',declared):
+                raise HTTPException(400,'Invalid upload length.')
+            if int(declared)>limit:
+                raise HTTPException(413,'Upload exceeds configured limit.')
         lock=FileLock(storage.root,'stage-'+identity)
         if not lock.acquire():raise HTTPException(409,'Upload busy.')
         reserved=False
@@ -259,7 +285,7 @@ def create_app(root, key, tokens, *, web_directory=None, budgets=None):
 
     @app.get('/api/capabilities')
     def capabilities(service=Depends(authenticated)):
-        with service.storage.state.transaction() as db:records=service.storage.state.records(db,'model:')
+        with service.storage.state.transaction(read_only=True) as db:records=service.storage.state.records(db,'model:')
         return [{'model_id':r['metadata']['model_id'],'version':r['metadata']['version'],'tasks':r['metadata']['tasks'],
                  'inputs':r['metadata']['inputs'],'preprocessing_version':r['metadata']['preprocessing_version'],
                  'runtime':r['metadata']['runtime'],
