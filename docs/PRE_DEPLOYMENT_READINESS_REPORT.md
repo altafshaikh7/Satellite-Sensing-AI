@@ -40,3 +40,43 @@ All three pip checks passed. npm audit reported zero findings for 62 dependencie
 git ls-files found no listed secret directory, .env, model, ZIP, NumPy, TIFF or SQLite paths in the tracked tree. git check-ignore confirmed secrets/local.json, .venv and private result paths. No private dataset, model, evaluation trace or screenshot belongs in public Git. This path check cannot guarantee absence of all secrets in history.
 
 Block release until access control, load limits, vulnerability review, backup restore, storage costs, license permissions and model-specific monitoring are documented and tested. In particular SECOND permissions, ONERA terms and derivative weight distribution need review. Keep Fusion experimental and target-sensor claims blocked even after engineering hardening.
+
+## Completion review · 14 December 2026
+
+**Release gate BLOCKED.** Rechecked the provider pages above. [Vercel Functions](https://vercel.com/docs/functions/limitations) lists Hobby memory 2 GB, duration 300 seconds with Fluid compute and a 4.5 MB default request limit. Even the listed 20 MiB beta is below the local 32 MiB upload ceiling. [Hugging Face](https://huggingface.co/docs/hub/spaces-overview) distinguishes the zero hourly CPU Basic rate from a paid plan prerequisite to create compute Spaces. Its default 2 cores, 16 GB RAM and 50 GB ephemeral disk do not establish a free durable backend. Static hosting alone cannot run model workers. Confirm [Hobby eligibility](https://vercel.com/docs/plans/hobby) before using it. No approved ₹0 public topology is demonstrated.
+
+Candidate future topology, subject to permission and load tests:
+
+~~~text
+Static web client
+    ↓
+Same-origin HTTPS gateway and OIDC with tenant-scoped sessions
+    ↓
+Authenticated upload service with streaming limits and encrypted object storage
+    ↓
+Queue with per-tenant quotas and transactional ownership records
+    ↓
+Network-isolated workers with read-only models, cgroup limits and a single GPU lease
+    ↓
+Private reports with authorized, expiring downloads
+~~~
+
+Current changes retain loopback-only cookie and bearer operation. Launch exchanges share a 30/minute process limit. Authenticated writes have a 120/minute per-owner budget. Read polling stays separate. Non-upload POST length must be a single bounded decimal. Uploads reject oversize declared lengths early and retain streamed byte limits. These controls are not a distributed limiter. No remote identity provider, password database, HTTPS gateway, tenant containers, encrypted backup restoration, automatic retention schedule or independent security signoff exists. Do not proxy the local session launcher onto the Internet. Review GDPR or other applicable data obligations with the data owner before provision.
+
+### Advisory triage
+
+The local completion evidence contains advisories.json and candidates.json. Rechecked non-withdrawn PyPI version entries, including aliases, not unique vulnerabilities. Public version metadata does not prove reachability or safety. Candidate versions had zero entries in that snapshot. Only the isolated base pip update was installed. Preserve the working inference environments until migration is reviewed.
+
+| Package | Records and example | Applicability and next check |
+|---|---|---|
+| [filelock 4.2.4](https://pypi.org/pypi/filelock/4.2.4/json) | 30, GHSA-v72p-9mx4-gh3c | ReadWriteLock issue. Application leases use msvcrt/fcntl, but inspect transitive caches and stage 4.3.0 with contention tests. |
+| [Pillow 12.0.0](https://pypi.org/pypi/pillow/12.0.0/json) | 95, CVE-2026-25990 | Decoder risks. Model paths build images from arrays, but benchmark decoders and native libraries need a separate review. Test 13.0.0 with exact pixel parity. |
+| [pip 25.0.1](https://pypi.org/pypi/pip/25.0.1/json) | 12, CVE-2025-8869 | Package extraction at install time. Base lock now pins 26.3.1. Bootstrap from trusted wheels. Original environments still require migration. |
+| [setuptools 78.1.0](https://pypi.org/pypi/setuptools/78.1.0/json) | 5, CVE-2025-47273 | PackageIndex affects acquisition and build paths. Validate 84.1.0 against editable and binary installation needs. |
+| [torch 2.9.1](https://pypi.org/pypi/torch/2.9.1/json) | 5, including GHSA-63cw-57p8-fm3p and PYSEC-2026-2286 | Treat weights_only deserialization as unsafe on untrusted files. CD export pins source before loading and runtime consumes safetensors. Also review JIT, LSTM and pt2 exposure. 2.13.0 is only a candidate. Validate availability of matching CUDA, torchvision, PEFT, separate Fusion, numerical parity, 4 GB memory and signed registry approval before changing pins. |
+
+### Private Linux rehearsal
+
+Keep Linux secrets separate from Windows. Use Python 3.12 and a private filesystem, set umask 077, install reviewed platform wheels in .venv, build apps/web/out and provision fresh operator credentials via .venv/bin/python -m backend.app.local init. Import only approved releases with the operator procedure in MODEL_INTEGRATION.md. Keep Fusion under the private sibling vault or set SATQUERY_FUSION_ROOT to its absolute path with its own .venv-fusion/bin/python. Run sh scripts/start-local.sh cpu 8000 or sh scripts/start-local.sh cuda 8000 with .cache/gpu-env/bin/python and the pinned CUDA build. This is a desktop launcher needing a local browser. Never log or transmit the ticket.
+
+Ubuntu shell syntax passed after correcting CRLF and adding a Git LF rule. Ubuntu Python 3.14.4 was present, no project Linux interpreter. Launcher refused startup as intended. Docker engine pipe unavailable. Linux dependency locks, native GDAL/PROJ parity, signed model provisioning, worker recovery, /proc limits and real Linux inference remain unverified. Never copy a live signed Windows store to another root.
