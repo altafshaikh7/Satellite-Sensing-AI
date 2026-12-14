@@ -42,3 +42,7 @@ The [completion report](FINAL_PROJECT_COMPLETION_REPORT.md) supersedes the routi
 ## Blocker-resolution evidence
 
 Refer to the [latest matrix](FINAL_OUTSTANDING_BLOCKER_REPORT.md) for unchanged acceptance tests and current evidence. The earlier absence of external optical tests is superseded by bounded VRSBench and RSVQA inference. CDVQA official imagery, original generic references, independent calibration and authorized target sensors remain unavailable. The added building-change masks do not label the original scenes. The captioning alternative executes, with repeated unsupported location and seasonal claims. No semantic grounding claim.
+
+## Superseding evidence · 14 December 2026
+
+See the [complete unchanged-criteria review](FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md). Numerical Sentinel calculations and static-export browser downloads passed. The full LR test, two held-out binary categories and a target acquisition review supersede prior availability statements. R12 moves from blocked to partial for the narrow evaluation. R17 remains blocked. Successful model execution did not establish image dependence, calibrated factual correctness or fusion superiority.
