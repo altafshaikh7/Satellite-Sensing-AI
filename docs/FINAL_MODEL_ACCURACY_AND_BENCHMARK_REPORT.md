@@ -153,3 +153,9 @@ CPU Optical V4 received the original 256-square Sentinel-2 RGB pixels. Exact tri
 ### Dispatch versus prediction
 
 The private task-family probe found 197/400 CDVQA routes, 26/27 Optical VRSBench requests (including caption prompts) and 100/100 LR requests passed before the final linguistic correction. Replaying the same probes now routes all to the intended family. This is a development measure with known modalities. Neither the raw model scores nor the geographical independence of images improved from routing alone.
+
+## Additional frozen evaluation · 14 December 2026
+
+The [new per-task results and reliability protocol](FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md#frozen-optical-v4-results) supersede the earlier LR coverage limitation. Keep 27/100 as a historical subset. The independent full LR pass yielded 3,733 correct, 6,271 incorrect and 888 invalid answers counted wrong, 37.32% micro and 26.72% macro. None of 100 rural/urban questions matched. The separate 318-question candidate experiment lowered Brier from 0.3726 to 0.2477 but retained no cases at 70% confidence.
+
+The calibration and assessment reference joins were checked against the train pool and pixel archives. Recounted CDVQA 222/400 and SAR 531/800, pooled 968 scene confusion records and checked the Fusion adapter ID across archived primary, caption and intervention files. These are recounts. Fresh CPU and GPU workflows do not expand the independent test populations. HR 328,331 and CDVQA 70,722 official question links verified but no predictions on those splits.
