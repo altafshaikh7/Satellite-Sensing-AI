@@ -27,7 +27,7 @@ try{
  if(routes.length!==19)throw new Error('Unexpected application route count');
  const favicon=await page.request.get(base+'/favicon.ico');if(favicon.status()!==200||!favicon.headers()['content-type'].startsWith('image/'))throw new Error('Favicon failed');
  await page.goto(base+'/analysis/optical/');await expect(page.getByLabel('Upload Satellite image',{exact:true})).toBeEnabled({timeout:60000});
- const original='C:/Users/Altaf Shaikh/Downloads/RGB.byte.tif',crop=resolve(repo,'.cache/optical-valid-20261120/RGB.valid-crop.tif');
+ const original=resolve(process.env.USERPROFILE,'Downloads','RGB.byte.tif'),crop=resolve(repo,'.cache/optical-valid-20261120/RGB.valid-crop.tif');
  async function upload(file){
   const headers={'X-SatQuery-Request':'1'};
   const previous=await(await page.request.get(base+'/api/images',{headers})).json();
