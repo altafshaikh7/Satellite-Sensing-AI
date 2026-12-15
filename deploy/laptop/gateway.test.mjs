@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { relay } from '../../apps/web/api/relay.mjs'
 import { chunk, sign, laptopConfig } from '../../apps/web/lib/laptop.mjs'
-import { gateway } from './gateway.mjs'
+import { gateway, pendingQuickTunnel } from './gateway.mjs'
 
 const key = ()=>randomBytes(32).toString('hex')
 const token=key(), localToken=process.env.SQ_FIXTURE_TOKEN || key()
@@ -15,24 +15,25 @@ const env={SATQUERY_LAPTOP:'https://'+domain,SATQUERY_SITE:site,SATQUERY_BRIDGE:
   SATQUERY_CLIENT_HASHES:createHash('sha256').update(token).digest('hex')}
 const headers={origin:site,authorization:'Bearer '+token,'x-satquery-request':'1'}
 const input=(route,method='GET',body,extra={})=>new Request(site+'/api/'+route,{
-  method,headers:{...headers,...extra},body})
+  method,headers:{...headers,...extra},...(body === undefined ? {} : {body})})
 
-async function attach(t, backend) {
-  const server=gateway(env,localToken,backend)
+async function attach(t, backend, server=gateway(env,localToken,backend)) {
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>{server.close();server.closeAllConnections()})
   return (url,init,changes={})=>new Promise((resolve,reject)=>{
-    const h={...Object.fromEntries(init.headers),host:domain,'x-forwarded-proto':'https',...changes}
+    const h={...Object.fromEntries(init.headers),host:url.host,'x-forwarded-proto':'https'}
     assert.equal(h.authorization,undefined)
     assert.equal(h.cookie,undefined)
     assert.equal(h['x-sq-bridge'],undefined)
     assert.equal(h['x-hf-authorization'],undefined)
+    // Simulate transport tampering only after checking the relay's own headers.
+    Object.assign(h,changes)
     const req=request({hostname:'127.0.0.1',port:server.address().port,method:init.method,
       headers:h,path:url.pathname+url.search},res=>{
       const parts=[]
       res.on('data',part=>parts.push(part))
-      res.on('end',()=>resolve(new Response(Buffer.concat(parts),{status:res.statusCode,headers:res.headers})))
+      res.on('end',()=>resolve(new Response(res.statusCode===204?null:Buffer.concat(parts),{status:res.statusCode,headers:res.headers})))
     })
     req.on('error',reject)
     req.end(init.body ? Buffer.from(init.body) : undefined)
@@ -101,10 +102,68 @@ test('a running analysis cannot be started again and polls never repeat the POST
   assert.equal(calls,1)
 })
 
+const quick = {...env,SATQUERY_TUNNEL:'cloudflare',SATQUERY_LAPTOP:'https://fixed-test.trycloudflare.com'}
+
+test('Quick Tunnel pin is explicit, session-specific and immutable',async t=>{
+  for(const origin of [undefined,'http://a-b.trycloudflare.com',quick.SATQUERY_LAPTOP+'/',
+    'https://foo.bar.trycloudflare.com','https://example.ngrok-free.app',
+    quick.SATQUERY_LAPTOP+':443',quick.SATQUERY_LAPTOP+'@example.com',quick.SATQUERY_LAPTOP+'.evil.org'])
+    assert.equal((await relay(input('status'),{...quick,SATQUERY_LAPTOP:origin},assert.fail)).status,503)
+  assert.equal(laptopConfig({...quick,SATQUERY_TUNNEL:undefined}),null)
+  assert.equal(laptopConfig({...quick,SATQUERY_BRIDGE:token}),null)
+  const {SATQUERY_LAPTOP,...pendingEnv}=quick
+  const pending=pendingQuickTunnel(pendingEnv,localToken,async()=>Response.json({ok:true}))
+  delete pendingEnv.SATQUERY_BRIDGE
+  const send=await attach(t,null,pending.server)
+  const url=new URL(SATQUERY_LAPTOP+'/api/status')
+  const msg={method:'GET',headers:new Headers()}
+  sign(laptopConfig(quick),'GET',url.href,msg.headers,new Uint8Array())
+  assert.equal((await send(url,msg)).status,403)
+  assert.throws(()=>pending.pin('https://wrong.example'))
+  pending.pin(SATQUERY_LAPTOP)
+  assert.throws(()=>pending.pin('https://changed.trycloudflare.com'))
+  for(const changes of [{host:'other.trycloudflare.com'},{origin:'https://other.vercel.app'},
+    {'x-forwarded-proto':'http'},{cookie:'session=invalid'}])
+    assert.equal((await send(url,msg,changes)).status,403)
+  assert.equal((await send(url,msg)).status,200)
+  assert.equal((await send(url,msg)).status,403)
+  const res=await relay(input('status'),quick,send)
+  assert.equal(res.status,200)
+  assert.deepEqual(await res.json(),{ok:true})
+})
+
+test('a stale, redirected or rate-limited tunnel receives no user data',async()=>{
+  for(const status of [204,301,429,502]){
+    const attempts=[]
+    const response=await relay(input('images','POST',randomBytes(100),{
+      'x-raster-name':'private.tif','content-type':'application/octet-stream'}),quick,async(url,init)=>{
+      attempts.push([url.pathname,init.method,init.body,init.redirect,init.headers.get('x-raster-name'),
+        init.headers.get('authorization'),init.headers.get('cookie')])
+      return new Response(null,{status,headers:{'x-sq-proof':key()}})
+    })
+    assert.deepEqual(attempts,[['/api/bridge-proof','GET',undefined,'manual',null,null,null]])
+    assert.equal(response.status,status===429?429:503)
+  }
+})
+
+test('a previous proof cannot authorize a later query',async t=>{
+  const send=await attach(t,null,gateway(quick,localToken,assert.fail))
+  let saved
+  const upstream=async(url,init)=>{
+    if(saved) return saved
+    saved=await send(url,init)
+    return new Response(null,{status:503})
+  }
+  for(let i=0;i<2;i++)
+    assert.equal((await relay(input('plans','POST','{}'),quick,upstream)).status,503)
+  assert.equal(saved.status,204)
+})
+
 if (process.env.SQ_FIXTURE_PORT) test('real isolated FastAPI TIFF upload, job, preview and report',async t=>{
   const {readFileSync}=await import('node:fs')
   const api='http://127.0.0.1:'+Number(process.env.SQ_FIXTURE_PORT)
-  const send=await attach(t,async(url,opts)=>{
+  const fixture=process.env.SQ_FIXTURE_TUNNEL==='cloudflare'?quick:env
+  const send=await attach(t,null,gateway(fixture,localToken,async(url,opts)=>{
     // The test server has a fresh port. Preserve the same-origin contract on both hops.
     const target=new URL(url)
     assert.equal(target.origin,'http://127.0.0.1:8000')
@@ -117,8 +176,8 @@ if (process.env.SQ_FIXTURE_PORT) test('real isolated FastAPI TIFF upload, job, p
     }
     opts.headers.set('origin',api)
     return fetch(testUrl,opts)
-  })
-  const call=(...args)=>relay(input(...args),env,send)
+  }))
+  const call=(...args)=>relay(input(...args),fixture,send)
   const json=async(route,body)=> {
     const r=await call(route,'POST',JSON.stringify(body),{'content-type':'application/json'})
     assert.ok(r.ok,route+' '+r.status)
