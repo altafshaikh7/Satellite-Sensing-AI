@@ -2,10 +2,12 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$LocalRepo,
+    [ValidateSet('ngrok','cloudflare')][string]$Tunnel = 'ngrok',
     [switch]$Isolated,
     [switch]$ApprovedSession
 )
 $ErrorActionPreference = 'Stop'
+if ($Tunnel -eq 'cloudflare' -and -not $Isolated) { throw 'Cloudflare requires the isolated operator store.' }
 $LocalRepo = (Resolve-Path -LiteralPath $LocalRepo).Path
 $listener = @(Get-NetTCPConnection -State Listen -LocalPort 8000)
 if ($listener.Count -ne 1 -or $listener[0].LocalAddress -ne '127.0.0.1') {
@@ -16,7 +18,7 @@ $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId"
 $store = $LocalRepo
 $checkOptions = @()
 if ($Isolated) {
-    & (Join-Path $PSScriptRoot 'verify-tools.ps1') -LocalRepo $LocalRepo
+    & (Join-Path $PSScriptRoot 'verify-tools.ps1') -LocalRepo $LocalRepo -Tunnel $Tunnel
     $runtime = Join-Path $LocalRepo '.cache\laptop-qualification-1215'
     $store = Join-Path $runtime 'session'
     $expected = Join-Path $runtime 'cuda\Scripts\python.exe'
@@ -56,7 +58,7 @@ try {
     $readiness = @'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { gateway, preflight } from './deploy/laptop/gateway.mjs'
+import { gateway, pendingQuickTunnel, preflight } from './deploy/laptop/gateway.mjs'
 const token = readFileSync(join(process.env.SQ_LOCAL_ROOT,'secrets','access-token.txt'),'utf8').trim()
 const models = await preflight(token)
 console.log('Authentication and approved inventory:',models.join(', '))
@@ -68,25 +70,50 @@ console.log('Authentication and approved inventory:',models.join(', '))
     & $expected -I -B deploy/laptop/check.py $LocalRepo @checkOptions
     if ($LASTEXITCODE) { throw 'BLOCKED. Do not open the tunnel.' }
     if (-not $ApprovedSession) { Write-Output 'Check only. No gateway started.'; return }
-    if ($env:SATQUERY_BRIDGE -or $env:SATQUERY_HF_TOKEN -or $env:SATQUERY_SPACE) {
+    if ($env:SATQUERY_LAPTOP -or $env:SATQUERY_TUNNEL -or $env:SATQUERY_BRIDGE -or $env:SATQUERY_HF_TOKEN -or $env:SATQUERY_SPACE) {
         throw 'Use a clean session without existing relay credentials.'
     }
     $env:SATQUERY_SITE = Read-Host 'Exact production https://...vercel.app origin'
-    $env:SATQUERY_LAPTOP = Read-Host 'Exact assigned https://...ngrok-free.app or .dev origin'
+    $env:SATQUERY_TUNNEL = $Tunnel.ToLowerInvariant()
+    if ($Tunnel -eq 'ngrok') {
+        $env:SATQUERY_LAPTOP = Read-Host 'Exact assigned https://...ngrok-free.app or .dev origin'
+    }
     $env:SATQUERY_CLIENT_HASHES = Read-Host 'SHA-256 hex of the temporary owner token'
     $bridge = Read-Host 'Separate relay signing key (64 lowercase hex)' -AsSecureString
     try {
         $env:SATQUERY_BRIDGE = [System.Net.NetworkCredential]::new('', $bridge).Password
         $serve = @'
-const server = gateway(process.env,token)
+import { createInterface } from 'node:readline/promises'
+import { once } from 'node:events'
+const pending = process.env.SATQUERY_TUNNEL === 'cloudflare' && pendingQuickTunnel(process.env,token)
+const server = pending ? pending.server : gateway(process.env,token)
 delete process.env.SATQUERY_BRIDGE
-server.listen(8787,'127.0.0.1',()=>console.log('Loopback gateway ready on 8787 for up to two hours.'))
-setTimeout(()=>{server.close();server.closeAllConnections()},7200000).unref()
+const stop = () => { server.close();server.closeAllConnections() }
+server.listen(8787,'127.0.0.1')
+await once(server,'listening')
+if (pending) {
+  const prompt = createInterface({input:process.stdin,output:process.stdout})
+  try {
+    console.log('Locked on loopback 8787. No forwarding. Only start the approved Quick Tunnel now.')
+    const url = await prompt.question('Exact HTTPS trycloudflare.com origin (5 minutes): ',
+      {signal:AbortSignal.timeout(300000)})
+    pending.pin(url)
+  } catch {
+    stop()
+    throw Error('Origin missing, invalid or expired. Stop the tunnel and restart with fresh credentials.')
+  } finally { prompt.close() }
+}
+console.log('Loopback gateway ready on 8787 for up to two hours.')
+setTimeout(stop,7200000).unref()
 '@
-        ($readiness + [Environment]::NewLine + $serve) | node --input-type=module
+        node --input-type=module --eval ($readiness + [Environment]::NewLine + $serve)
         if ($LASTEXITCODE) { throw 'Gateway stopped with an error' }
     } finally {
         $env:SATQUERY_BRIDGE = $null
+        $env:SATQUERY_TUNNEL = $null
+        $env:SATQUERY_LAPTOP = $null
+        $env:SATQUERY_SITE = $null
+        $env:SATQUERY_CLIENT_HASHES = $null
         $bridge.Dispose()
     }
 } finally {
