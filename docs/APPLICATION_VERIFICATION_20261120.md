@@ -31,7 +31,7 @@ The normal operator store gained named verification uploads (`RGB.byte.tif` and
 `RGB.valid-crop.tif`) and their jobs. Failed attempts and repeated uploads are preserved;
 no user records, configuration or secrets were removed or reinitialized.
 
-Original sample at `C:/Users/Altaf Shaikh/Downloads/RGB.byte.tif`:
+Original sample at `%USERPROFILE%/Downloads/RGB.byte.tif`:
 
 - SHA-256 `d7cbe932c7ed74a627706a9e9df99f706df3e5abc7d45a49e9d00677a6b09eb4`, 1,745,956 bytes.
 - 791 x 718; three uint8 bands; no descriptions, explicit red/green/blue color interpretation.
