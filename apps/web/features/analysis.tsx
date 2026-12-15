@@ -10,7 +10,6 @@ import {MetadataPanel} from './workspace';
 import {ChangeResult} from '../components/change-result';
 import {AnalysisResult} from '../components/results';
 import type {Asset,Plan,Result} from '../lib/types';
-import './analysis.css';
 
 export const MODULES={
  optical:{title:'Optical Analysis',model:'Optical V4',modelId:'satquery_optical_v4',task:'vqa',slots:['Satellite image'],modalities:['optical'],action:'Analyze Image',prompt:'Is there vegetation in this satellite image?'},
