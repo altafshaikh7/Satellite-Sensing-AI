@@ -1,6 +1,9 @@
 # Read-only. Never download, install, update, or start a tunnel here.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$LocalRepo)
+param(
+    [Parameter(Mandatory)][string]$LocalRepo,
+    [ValidateSet('ngrok','cloudflare')][string]$Tunnel = 'ngrok'
+)
 $ErrorActionPreference = 'Stop'
 function Resolve-Application([string]$Name) {
     $active = Get-Command -Name $Name
@@ -16,6 +19,31 @@ if ((Resolve-Application node) -ne $node -or
     throw 'Require the reviewed Windows Node 24.24.0 release first on PATH.'
 }
 Write-Output 'Verified isolated Node runtime.'
+if ($Tunnel -eq 'cloudflare') {
+    $cf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
+    $sig = Get-AuthenticodeSignature -LiteralPath $cf
+    if ($sig.Status -ne 'Valid' -or
+        $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Cloudflare, Inc.' -or
+        (Get-FileHash -LiteralPath $cf).Hash -ne 'D0E5EA55D46D0D28E5B55029F5A960B08751594634EB75E43652AEEB0082BCBA') {
+        throw 'BLOCKED. Review Cloudflare publisher, version and release checksum.'
+    }
+    if (Get-ChildItem Env: | Where-Object Name -Match '^(TUNNEL_|CLOUDFLARED_|QUICK_TUNNEL_)') {
+        throw 'BLOCKED. Use a clean shell without tunnel overrides.'
+    }
+    foreach ($dir in '.cloudflared','.cloudflare-warp','cloudflare-warp') {
+        foreach ($file in 'config.yml','config.yaml') {
+            if (Test-Path -LiteralPath (Join-Path $HOME "$dir\$file")) {
+                throw 'BLOCKED. Quick Tunnel requires a clean profile. Preserve existing configurations.'
+            }
+        }
+    }
+    $version = & $cf --version
+    if ($LASTEXITCODE -or $version -notmatch '^cloudflared version 2026\.12\.0 \(built .+\)$') {
+        throw 'BLOCKED. Cloudflared version mismatch.'
+    }
+    Write-Output 'Verified Cloudflared 2026.12.0 for temporary tests only. No tunnel started.'
+    return
+}
 $agent = @(Get-AppxPackage -Name 'ngrok.ngrok')
 $aliasPath = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\ngrok.exe'
 if ($agent.Count -ne 1 -or $agent[0].SignatureKind -ne 'Store' -or $agent[0].Status -ne 'Ok' -or
