@@ -7,7 +7,6 @@ import {AutoPreview} from '../components/auto-preview';
 import {Dialog} from '../components/dialog';
 import {PageHeader} from '../components/ui';
 import {bytes,date,type Asset} from '../lib/types';
-import './analysis.css';
 
 const name=(a:Asset)=>a.display_name||a.original_filename_untrusted;
 export function ImageLibrary(){
