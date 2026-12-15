@@ -18,3 +18,18 @@ The publication branch retains the first 13 original commits, restores the eligi
 - Gitleaks scanned the original 50 local commits with no findings. The release excludes the private Gradio candidate and the unrelated local environment edit. No model licenses, upload rights, public hosting authorization or full scientific acceptance are inferred.
 
 Next verify the published Git ref separately. Before any hosted use, clear the identity, isolation, licensing, cost and recovery gates in the readiness report and complete all five real workflows from an independent device.
+
+## 15 December 2026 | Temporary Windows session
+
+IN_PROGRESS from 21129a8. Original nine gateway commits retained. The original Windows advisory gate blocked startup. Local review of 148 package-version advisory records found 147 unique record IDs and 104 groups linked by advisory aliases. Building two isolated Windows environments without changing the running service. An offline Git bundle restored all 444 commits on the separate prepublication branch. No deletion or deployment.
+
+Clean Edge reproduced unused analysis stylesheet preloading. The requested CSS was present and returned 200. An isolated launch also found an actual incompatibility between the Vercel copies and the FastAPI Flight mapper. Testing the identical-copy correction and preserving the conflict check. Hosted tests remain BLOCKED pending clearance and authorization.
+
+Continuation. The signed model inventories and the 31-file Fusion manifest matched. A deep Torch license path exceeded the Windows maximum, so the dedicated Fusion install uses a shorter private root. The 59 exact releases in each isolated profile passed pip consistency and the online advisory gate. First CUDA attempt passed CD-V1. The API default budget refused the four 3 GiB cards. Rechecking with the existing Windows launcher's 3 GiB single-worker policy. Both browser profiles passed 95 layout checks each. The Windows suite initially passed 680 and failed two, then all 13 environment and Flight tests passed in the checkout's own environment. Full confirmation in progress. The old service still requires authentication on loopback. No external listener authorized.
+
+## 15 December 2026 | Windows qualification complete, exposure blocked
+
+- Passed 690 Windows tests, 0 failed, 0 skipped, 18 warnings. Passed 9 Node tests and a separate 11 focused Python checks under the isolated Node 24.24.0 toolchain. Production export, typecheck, lint, 19 aliases and npm audit passed.
+- All five model IDs and original weights verified. Ten real application runs on CPU and CUDA succeeded. Identical text responses on the four sampled questions. CD-V1 disagreed on three pixels out of 262,144. No new accuracy claim. Dedicated store provisioned without original user data. Local relay and isolated API passed 5/5 transport cases and the synthetic upload persisted after restart.
+- BLOCKED for external exposure. Windows rejected the attempted agent archive. Do not use it. The installed Store 3.39.11.0 is below the security floor and the startup guard refused it. Require an approved Store update, current security checks, owner data and account review and separate consent. No branch deletion or deployment. Preserve the original web service. The source-only synchronization receipt is separate from runtime authorization.
+- See [qualification evidence](TEMPORARY_LAPTOP_DEPLOYMENT_FINAL_REPORT.md) and [manual instructions](TEMPORARY_LAPTOP_GATEWAY.md). Next resume at the Windows Store agent check. No model retraining or scientific audit rerun.
