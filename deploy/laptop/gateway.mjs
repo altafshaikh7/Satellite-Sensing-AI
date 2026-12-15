@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { chunk, laptopConfig, rasterHeaders, signature } from '../../apps/web/lib/laptop.mjs'
+import { chunk, laptopCredentials, laptopConfig, rasterHeaders, signature, tunnelProof } from '../../apps/web/lib/laptop.mjs'
 
 const read = /^\/api\/(?:status|overview|capabilities|images(?:\/(?:deletions|[a-f0-9]{32}(?:\/(?:download|preview))?))?|analyses(?:\/[a-f0-9]{32}(?:\/(?:run|report|artifacts\/[0-9]+\/[0-9]+))?)?)$/
 const write = /^\/api\/(?:images|plans|operations\/plan|pairs\/validate|evaluations\/score|plans\/[a-f0-9]{32}\/submit|analyses\/[a-f0-9]{32}\/(?:run|cancel|retry))$/
@@ -37,10 +37,34 @@ export async function preflight(token) {
 }
 
 export function gateway(env, localToken, backend=fetch) {
-  const config = laptopConfig(env)
+  return httpGateway(handler(laptopConfig(env),localToken,backend))
+}
+
+// Reserve the loopback port before the operator can learn the random hostname.
+// No API request is forwarded until one exact origin is pinned for this process.
+export function pendingQuickTunnel(env, localToken, backend=fetch) {
+  if (env.SATQUERY_TUNNEL !== 'cloudflare' || env.SATQUERY_LAPTOP !== undefined)
+    throw Error('Require a fresh Quick Tunnel session')
+  const credentials = laptopCredentials(env)
+  validateOperator(credentials,localToken)
+  let active
+  const server = httpGateway((req,res)=>active ? active(req,res) : reply(res,403,'DENIED'))
+  return {server, pin(origin) {
+    if (active || !server.listening) throw Error('Cannot change a session origin')
+    const config = laptopConfig({SATQUERY_TUNNEL:'cloudflare', SATQUERY_LAPTOP:origin,
+      SATQUERY_SITE:credentials.site, SATQUERY_BRIDGE:credentials.key, SATQUERY_CLIENT_HASHES:credentials.owner})
+    active = handler(config,localToken,backend)
+  }}
+}
+
+function validateOperator(config,localToken) {
   if (!config || !/^[a-zA-Z0-9_-]{32,128}$/.test(localToken) ||
       createHash('sha256').update(localToken).digest('hex') === config.owner ||
       localToken === config.key) throw Error('Separate operator and relay credentials required')
+}
+
+function handler(config,localToken,backend) {
+  validateOperator(config,localToken)
   const seen = new Map()
   const starts = []
   let partial, expiry, running, failed, uploading = false
@@ -70,11 +94,12 @@ export function gateway(env, localToken, backend=fetch) {
   async function handle(req,res) {
     const {method,url:path,headers:h} = req
     const now = Date.now()
+    const probe = config.provider === 'cloudflare' && method === 'GET' && path === '/api/bridge-proof'
     if (now >= deadline || req.socket.remoteAddress !== '127.0.0.1' ||
         h.host !== config.tunnel.slice(8) || h.origin !== config.site ||
         h['x-forwarded-proto'] !== 'https' || h['x-sq-owner'] !== config.owner ||
         h.authorization || h.cookie || h['content-encoding'] ||
-        Object.values(req.headersDistinct).some(v=>v.length!==1) || !allowed(method,path))
+        Object.values(req.headersDistinct).some(v=>v.length!==1) || !(probe || allowed(method,path)))
       return reply(res,403,'DENIED')
     const nonce = h['x-sq-nonce'], mac = h['x-sq-mac']
     if (!/^\d{13}$/.test(h['x-sq-time']) || Math.abs(now-Number(h['x-sq-time'])) > 30000 ||
@@ -99,6 +124,10 @@ export function gateway(env, localToken, backend=fetch) {
     for (const [id,time] of seen) if (time < Date.now()-60000) seen.delete(id)
     if (seen.size>=240) return reply(res,429,'RATE_LIMIT')
     seen.set(nonce,Date.now())
+    if (probe) {
+      res.writeHead(204, {'Cache-Control':'no-store', 'X-SQ-Proof':tunnelProof(config,mac)})
+      return res.end()
+    }
     // Fresh loopback request. Never pass external host, cookies, proxy headers or bearer.
     const headers = new Headers({authorization:'Bearer '+localToken,origin:local,'x-satquery-request':'1'})
     for (const name of rasterHeaders) if (name!=='x-sq-part' && h[name]) headers.set(name,h[name])
@@ -153,8 +182,12 @@ export function gateway(env, localToken, backend=fetch) {
     } finally { if (upload) uploading=false }
   }
 
+  return handle
+}
+
+function httpGateway(handle) {
   const server=createServer({requestTimeout:30000,headersTimeout:10000,maxHeaderSize:16384},(req,res)=>{
-    handle(req,res).catch(()=>res.headersSent ? res.destroy() : reply(res,502,'LOCAL_UNAVAILABLE'))
+    Promise.resolve(handle(req,res)).catch(()=>res.headersSent ? res.destroy() : reply(res,502,'LOCAL_UNAVAILABLE'))
   })
   server.maxConnections=12
   server.setTimeout(100000,socket=>socket.destroy())
