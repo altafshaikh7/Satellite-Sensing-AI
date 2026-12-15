@@ -1,7 +1,7 @@
 // Server-only Vercel function. The browser sends an individual SatQuery token.
-import { createHash } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 
-import { laptopConfig, rasterHeaders, sign } from '../lib/laptop.mjs'
+import { laptopConfig, rasterHeaders, sign, tunnelProof } from '../lib/laptop.mjs'
 
 export async function relay(request, env, upstream = fetch) {
   const fail = (status, code) => Response.json({error:{code}}, {
@@ -9,7 +9,7 @@ export async function relay(request, env, upstream = fetch) {
   })
   const {SATQUERY_SITE: site, SATQUERY_SPACE: space, SATQUERY_BRIDGE: bridge,
     SATQUERY_HF_TOKEN: token, SATQUERY_CLIENT_HASHES: clients} = env
-  const temporary = env.SATQUERY_LAPTOP !== undefined
+  const temporary = env.SATQUERY_LAPTOP !== undefined || env.SATQUERY_TUNNEL !== undefined
   const laptop = temporary && laptopConfig(env)
   if (temporary ? !laptop : !/^https:\/\/[a-z0-9.-]+$/.test(site) || !/^https:\/\/[a-z0-9-]+\.hf\.space$/.test(space)
       || !/^[0-9a-f]{64}$/.test(bridge) || !token || !clients) return fail(503,'RELAY_NOT_CONFIGURED')
@@ -42,9 +42,25 @@ export async function relay(request, env, upstream = fetch) {
   try {
     const body = method === 'POST' ? await request.arrayBuffer() : undefined
     if (body && body.byteLength > max) return fail(413,'REQUEST_TOO_LARGE')
+    const signal = AbortSignal.timeout(105000)
+    if (laptop?.provider === 'cloudflare') {
+      // Never send imagery or user queries to a stale/reassigned Quick Tunnel.
+      const probe = new URL('/api/bridge-proof',laptop.tunnel)
+      const proofHeaders = new Headers()
+      sign(laptop,'GET',probe.href,proofHeaders,new Uint8Array())
+      const response = await upstream(probe,{method:'GET',headers:proofHeaders,
+        redirect:'manual',cache:'no-store',signal})
+      await response.body?.cancel()
+      if (response.status === 429) return fail(429,'CAPACITY_OR_QUOTA_LIMIT')
+      const proof = response.headers.get('x-sq-proof')
+      const expected = tunnelProof(laptop,proofHeaders.get('x-sq-mac'))
+      if (response.status !== 204 || !proof || !/^[a-f0-9]{64}$/.test(proof) ||
+          !timingSafeEqual(Buffer.from(proof),Buffer.from(expected)))
+        return fail(503,'PRIVATE_BACKEND_UNAVAILABLE')
+    }
     if (temporary) sign(laptop,method,target.href,out,new Uint8Array(body))
     const response = await upstream(target, {method,headers:out,body,redirect:'manual',
-      signal:AbortSignal.timeout(105000)})
+      signal})
     if (response.status === 429) return fail(429,'CAPACITY_OR_QUOTA_LIMIT')
     if (response.status >= 500 || response.status === 401 || response.status === 403 ||
         (response.status >= 300 && response.status < 400)) return fail(503,'PRIVATE_BACKEND_UNAVAILABLE')
