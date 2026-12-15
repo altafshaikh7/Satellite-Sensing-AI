@@ -1763,3 +1763,7 @@ R18 engineering only. VERIFIED isolated 71-file source package from 6810184 afte
 ## 2026-12-15 - Private Space access recheck
 
 R18 hosting only. Browser access VERIFIED for the private running healthcheck and owner settings. Both host and repository hf auth whoami remain signed out. The owner-submitted community application is open. Docker creation still requires an entitlement. Hosting BLOCKED. Wait for written grant terms or institutional approval. No runtime changes or model tests. See [checkpoint 10](docs/FINAL_DEPLOYMENT_PROGRESS.md) and [readiness report](docs/FINAL_DEPLOYMENT_READINESS_REPORT.md).
+
+## 2026-12-15 - Private hosting permissions
+
+R18 operational check only. Both hf auth whoami commands VERIFIED, replacing the prior signed-out finding. Live quota and aggregate billing reads succeeded. The combined deploy.native.account probe remains BLOCKED at private metadata because the verification credential lacks repository read. The running private Space was reconfirmed in the owner UI. No free independent Docker entitlement or hosted inference verified. No model or code changes. See [checkpoint 11](docs/FINAL_DEPLOYMENT_PROGRESS.md) and [owner actions](docs/FINAL_DEPLOYMENT_READINESS_REPORT.md).
