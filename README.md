@@ -2,6 +2,17 @@
 
 A local research application for ISRO/SIH problem statement 26167. Ask questions about satellite imagery, compare dates, or inspect predicted change masks. Five trained specialists ran on the private installation. **This repository distributes application code, not trained weights, datasets, approvals or a hosted service.** Without approved artifacts the interface reports unavailable models.
 
+## Current release | 15 December 2026
+
+**Experimental source only.** Five trained specialists have run on a private Linux CPU installation. This checkout includes the model integration code and a separately qualified [native FastAPI runtime](deploy/native/service.py). No public service, guaranteed free host or ISRO scientific approval is available. The Windows launcher and the existing interface remain supported.
+
+- **Backend** | Single-writer SQLite admission, isolated tenant access, upload limits, model manifest checks and authenticated recovery. The optional encrypted snapshot path has passed offline restoration. Live cloud durability still needs verification.
+- **Frontend** | Local uploads remain direct. The optional [server-side relay](apps/web/api/relay.mjs) uses bounded uploads and asynchronous status polling. The [Vercel configuration](apps/web/vercel.json) requires separately approved private infrastructure. Keep credentials on the server.
+- **Security** | Use the hash-pinned Linux CPython 3.12.12 CPU environment and `python -B -m deploy.native.gate`. The Gradio deployment candidate remains excluded after a dependency security failure. The native release does not clear that candidate.
+- **Evidence** | The separated source passed 44 focused tests on each of Windows and Ubuntu, three relay tests, TypeScript, production build and 19 Flight alias checks. Earlier coverage of 666 Windows and 334 Ubuntu cases spans several runs. These counts overlap.
+
+See the [verification log](docs/FINAL_DEPLOYMENT_PROGRESS.md), [installation and recovery guide](docs/FINAL_DEPLOYMENT_READINESS_REPORT.md) and [scientific limitations](docs/FINAL_ISRO_REQUIREMENT_COMPLETION_REPORT.md). Third-party dependencies retain their own licenses. Model files, datasets, operational credentials and redistribution rights are outside this release.
+
 ## Models and supported inputs
 
 | Specialist | Input in the analysis page | Output |
@@ -87,11 +98,11 @@ Read the [current evidence and release gates](docs/FINAL_PROJECT_COMPLETION_REPO
 
 In the automatic workspace select compatible optical and SAR patches in that order, then ask “Using both images, is water present?” Confirm encoded order and plain-grid alignment only when documented. Temporal, unknown and reversed inputs require clarification. For a quantitative check select just the SAR patch and request “What is the mean VV intensity?” Statistics report all stored bands. Do not interpret encoded means as physical units. The evidence review preserves the model output, including unsupported answers.
 
-The private Demo Kit supplement covers 160 additional CPU prompts. See 10_Completion/ALL_CASES.csv in the sibling kit. No dataset, model, API token or private receipt is supplied by the repository. The Windows launcher remains scripts/start-local.ps1. The Linux shell launcher is a preparation aid with no verified Linux AI environment. Read [deployment readiness](docs/PRE_DEPLOYMENT_READINESS_REPORT.md) before attempting portability work.
+The private Demo Kit supplement covers 160 additional CPU prompts. See 10_Completion/ALL_CASES.csv in the sibling kit. No dataset, model, API token or private receipt is supplied by the repository. The Windows launcher remains scripts/start-local.ps1. The Linux shell launcher is a preparation aid. The separate native CPU profile is documented above. Read [deployment readiness](docs/PRE_DEPLOYMENT_READINESS_REPORT.md) before attempting portability work.
 
 ## Independent verification after the experimental release
 
-The Windows application integrates five local specialists. The latest diagnostics include **4/22 VRSBench VQA**, **27/100 RSVQA LR** and **8.98% F1 on a separate building-footprint change comparison**. Each covers a different task and selection. Neither integration nor a high background pixel accuracy establishes scientific validity. The [acceptance report](docs/FINAL_OUTSTANDING_BLOCKER_REPORT.md) supersedes earlier readiness summaries. See [Linux and recovery notes](docs/LOCAL_APPLICATION.md) for the verified base setup. Private models, data, registrations and demonstration archives remain separate. No production deployment or ISRO approval.
+The Windows application integrates five local specialists. The latest diagnostics include **4/22 VRSBench VQA**, **27/100 RSVQA LR** and **8.98% F1 on a separate building-footprint change comparison**. Each covers a different task and selection. Neither integration nor a high background pixel accuracy establishes scientific validity. The [earlier acceptance report](docs/FINAL_OUTSTANDING_BLOCKER_REPORT.md) records that verification stage. See [Linux and recovery notes](docs/LOCAL_APPLICATION.md) for the verified base setup. Private models, data, registrations and demonstration archives remain separate. No production deployment or ISRO approval.
 
 ## Frozen-model scientific update · 14 December 2026
 
