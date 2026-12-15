@@ -1,13 +1,17 @@
 // Server-only Vercel function. The browser sends an individual SatQuery token.
 import { createHash } from 'node:crypto'
 
+import { laptopConfig, rasterHeaders, sign } from '../lib/laptop.mjs'
+
 export async function relay(request, env, upstream = fetch) {
   const fail = (status, code) => Response.json({error:{code}}, {
     status, headers:{'Cache-Control':'no-store'}
   })
   const {SATQUERY_SITE: site, SATQUERY_SPACE: space, SATQUERY_BRIDGE: bridge,
     SATQUERY_HF_TOKEN: token, SATQUERY_CLIENT_HASHES: clients} = env
-  if (!/^https:\/\/[a-z0-9.-]+$/.test(site) || !/^https:\/\/[a-z0-9-]+\.hf\.space$/.test(space)
+  const temporary = env.SATQUERY_LAPTOP !== undefined
+  const laptop = temporary && laptopConfig(env)
+  if (temporary ? !laptop : !/^https:\/\/[a-z0-9.-]+$/.test(site) || !/^https:\/\/[a-z0-9-]+\.hf\.space$/.test(space)
       || !/^[0-9a-f]{64}$/.test(bridge) || !token || !clients) return fail(503,'RELAY_NOT_CONFIGURED')
   const {headers, method} = request
   const url = new URL(request.url)
@@ -15,6 +19,8 @@ export async function relay(request, env, upstream = fetch) {
       (method !== 'GET' && headers.get('origin') !== site) ||
       (headers.has('origin') && headers.get('origin') !== site) ||
       headers.get('x-satquery-request') !== '1') return fail(403,'CROSS_ORIGIN_DENIED')
+  if (temporary && (url.searchParams.getAll('route').length > 1 ||
+      (url.pathname !== '/api/relay' && url.searchParams.has('route')))) return fail(400,'AMBIGUOUS_ROUTE')
   const auth = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(headers.get('authorization') || '')
   if (!auth) return fail(401,'SATQUERY_TOKEN_REQUIRED')
   const owner = createHash('sha256').update(auth[1]).digest('hex')
@@ -22,13 +28,13 @@ export async function relay(request, env, upstream = fetch) {
   const route = url.pathname === '/api/relay' ? url.searchParams.get('route') : url.pathname.slice(5)
   if (!route || !/^(status|overview|images|capabilities|plans|operations|pairs|analyses|evaluations)(\/[a-z0-9_-]+)*$/.test(route))
     return fail(404,'UNKNOWN_ROUTE')
-  const target = new URL('/api/'+route, space)
+  const target = new URL('/api/'+route, temporary ? laptop.tunnel : space)
   for (const name of ['offset','limit']) {
     const v = url.searchParams.get(name)
     if (v !== null && /^\d{1,9}$/.test(v)) target.searchParams.set(name, v)
   }
-  const out = new Headers({'X-HF-Authorization':'Bearer '+token, 'X-SQ-Bridge':bridge, 'X-SQ-Owner':owner})
-  for (const name of ['content-type','x-raster-name','x-raster-extension','x-sq-part']) {
+  const out = temporary ? new Headers() : new Headers({'X-HF-Authorization':'Bearer '+token, 'X-SQ-Bridge':bridge, 'X-SQ-Owner':owner})
+  for (const name of rasterHeaders) {
     if (headers.has(name)) out.set(name, headers.get(name))
   }
   const max = route === 'images' ? 3 * 1024**2 : 16384
@@ -36,6 +42,7 @@ export async function relay(request, env, upstream = fetch) {
   try {
     const body = method === 'POST' ? await request.arrayBuffer() : undefined
     if (body && body.byteLength > max) return fail(413,'REQUEST_TOO_LARGE')
+    if (temporary) sign(laptop,method,target.href,out,new Uint8Array(body))
     const response = await upstream(target, {method,headers:out,body,redirect:'manual',
       signal:AbortSignal.timeout(105000)})
     if (response.status === 429) return fail(429,'CAPACITY_OR_QUOTA_LIMIT')
