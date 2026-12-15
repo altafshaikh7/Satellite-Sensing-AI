@@ -1,5 +1,7 @@
 # Temporary Windows inference bridge
 
+For a free short test without a domain, use the [Cloudflare Quick Tunnel instructions](CLOUDFLARE_QUICK_TUNNEL.md). They have separate tool checks and an explicit provider selection. The instructions below remain the ngrok profile. Do not combine the two.
+
 **BLOCKED for external use, 15 December 2026.** This is a private, single-operator experiment. The original Windows profiles fail the advisory gate. Use only the separately qualified profiles and review the [session report](TEMPORARY_LAPTOP_DEPLOYMENT_FINAL_REPORT.md) first. Do not start ngrok, publish a Vercel deployment or hand out access until clearance and explicit approval. The two-hour session requires the laptop to stay awake and online. It has no effect on the pending independent host.
 
 ## Network and trust
