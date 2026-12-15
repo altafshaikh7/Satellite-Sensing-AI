@@ -30,12 +30,44 @@ def advisories(pair):
     return [entry['id'] for entry in data['vulnerabilities'] if not entry['withdrawn']]
 
 
-def main(root):
+def pinned():
+    lock = Path(__file__).with_name('windows-cu126.lock.txt')
+    expected = {}
+    for line in lock.read_text(encoding='ascii').splitlines():
+        requirement, digest = line.split(' --hash=sha256:')
+        if not re.fullmatch('[a-f0-9]{64}', digest):
+            raise ValueError('Missing wheel hash')
+        if requirement.startswith('torch @ '):
+            if (requirement != 'torch @ https://download-r2.pytorch.org/whl/cu126/'
+                    'torch-2.13.0%2Bcu126-cp312-cp312-win_amd64.whl'
+                    or digest != '380081ea098bf2b9e727aa85205d94790d884d17c62df3bb00a4f6a1047010a2'):
+                raise ValueError('Unapproved CUDA build')
+            name, version = 'torch', '2.13.0+cu126'
+        else:
+            name, version = requirement.split('==')
+        expected[re.sub('[-_.]+', '-', name.lower())] = version
+    if len(expected) != 59:
+        raise ValueError('Incomplete qualification lock')
+    return expected
+
+
+def main(root, isolated=False):
     gpu = Path(root) / '.cache/gpu-env/Scripts/python.exe'
     fusion = Path(root).parent / 'SatQuery-ModelVault/Fusion-V1/.venv-fusion/Scripts/python.exe'
+    if isolated:
+        candidate = Path(root) / '.cache/laptop-qualification-1215'
+        gpu = candidate / 'cuda/Scripts/python.exe'
+        fusion = candidate.parent / 'sq126/.venv-fusion/Scripts/python.exe'
     packages = {}
     for profile, executable in [('CUDA', gpu), ('Fusion', fusion)]:
-        for name, version in inspect_environment(executable):
+        installed = inspect_environment(executable)
+        if isolated:
+            actual = sorted((re.sub('[-_.]+', '-', n.lower()), v) for n, v in installed)
+            if actual != sorted(pinned().items()):
+                raise ValueError('Unexpected packages or unqualified versions')
+            subprocess.run([executable, '-I', '-B', '-c',
+                            'import sys; sys.exit(sys.version_info[:3] != (3,12,14))'], check=True)
+        for name, version in installed:
             # CPU/CUDA wheels use the upstream public release for advisory matching.
             packages.setdefault((name, version.split('+')[0]), []).append(profile)
     blocked = False
@@ -51,6 +83,8 @@ def main(root):
 
 if __name__ == '__main__':
     try:
-        main(sys.argv[1])
+        if sys.argv[2:] not in ([], ['--isolated']):
+            raise ValueError('Invalid runtime selector')
+        main(sys.argv[1], isolated=len(sys.argv) == 3)
     except Exception as error:
         raise SystemExit('BLOCKED: incomplete dependency verification (' + type(error).__name__ + ')') from None
