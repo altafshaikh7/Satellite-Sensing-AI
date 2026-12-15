@@ -1759,3 +1759,7 @@ BLOCKED for publication and deployment. No remote writes, Space replacement, tra
 ## 2026-12-15 - Zero-cost hosting and native package separation
 
 R18 engineering only. VERIFIED isolated 71-file source package from 6810184 after correcting an omitted account module. The 40 earlier commits remain intact. On isolated Linux, python -B -m deploy.native.gate checked 62 pins, python -B -m pytest -q deploy/native passed 13 tests and authenticated five-model inventory reopened. New deploy/native/satquery-native.service passed systemd-analyze verify on Linux mode 0644. No runtime, model or website edits. Hosting and mixed-branch publication BLOCKED. No private Docker grant or no-cost independent host confirmed. Request an institution-managed VM first. See [decision and exact owner actions](docs/FINAL_DEPLOYMENT_READINESS_REPORT.md) and [checkpoint 9](docs/FINAL_DEPLOYMENT_PROGRESS.md).
+
+## 2026-12-15 - Private Space access recheck
+
+R18 hosting only. Browser access VERIFIED for the private running healthcheck and owner settings. Both host and repository hf auth whoami remain signed out. The owner-submitted community application is open. Docker creation still requires an entitlement. Hosting BLOCKED. Wait for written grant terms or institutional approval. No runtime changes or model tests. See [checkpoint 10](docs/FINAL_DEPLOYMENT_PROGRESS.md) and [readiness report](docs/FINAL_DEPLOYMENT_READINESS_REPORT.md).
