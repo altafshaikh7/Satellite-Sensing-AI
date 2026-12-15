@@ -18,7 +18,17 @@ class ExportedFrontend(StaticFiles):
                 alias='/'.join((*parts[:start],'.'.join(parts[start:])))
                 target='/'.join(parts)
                 if alias in self.flight and self.flight[alias]!=target:
-                    raise ValueError('Ambiguous exported Flight URL')
+                    # Vercel export copies a nested segment to its exact URL.
+                    # Only accept that specific, byte-identical duplicate.
+                    previous = self.flight[alias]
+                    original = Path(directory) / previous
+                    if (alias not in (previous, target)
+                            or any(p.is_symlink() or p.is_junction()
+                                   for item in (file, original)
+                                   for p in (item, *item.parents) if p != Path(directory))
+                            or original.read_bytes() != file.read_bytes()):
+                        raise ValueError('Ambiguous exported Flight URL')
+                    target = alias
                 self.flight[alias]=target
 
     async def get_response(self,path,scope):
