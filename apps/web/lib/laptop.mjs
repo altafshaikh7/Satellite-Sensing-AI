@@ -1,19 +1,36 @@
-// Server code only. No local credential, Vercel secret or bearer travels through ngrok.
-import { createHmac, randomBytes } from 'node:crypto'
+// Server code only. No local credential, Vercel secret or bearer travels through the tunnel.
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 
 const digest = /^[a-f0-9]{64}$/
 export const rasterHeaders = ['content-type', 'x-raster-name', 'x-raster-extension', 'x-sq-part']
 export const chunk = 3 * 1024 ** 2
 
-export function laptopConfig(env) {
-  const { SATQUERY_LAPTOP: tunnel, SATQUERY_SITE: site, SATQUERY_BRIDGE: key,
-    SATQUERY_CLIENT_HASHES: owner } = env
-  if (!/^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.ngrok-free\.(app|dev)$/.test(tunnel) ||
-      !/^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.vercel\.app$/.test(site) ||
+export function laptopCredentials(env) {
+  const { SATQUERY_SITE: site, SATQUERY_BRIDGE: key, SATQUERY_CLIENT_HASHES: owner } = env
+  if (typeof site !== 'string' || !/^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.vercel\.app$/.test(site) ||
       !digest.test(owner) || !digest.test(key) || key === owner ||
+      createHash('sha256').update(key).digest('hex') === owner ||
       env.SATQUERY_SPACE || env.SATQUERY_HF_TOKEN ||
       (env.VERCEL_ENV && env.VERCEL_ENV !== 'production')) return null
-  return { tunnel, site, key, owner }
+  return { site, key, owner }
+}
+
+export function laptopConfig(env) {
+  const tunnel = env.SATQUERY_LAPTOP
+  const provider = env.SATQUERY_TUNNEL ?? 'ngrok'
+  const validHost = provider === 'cloudflare'
+    ? /^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.trycloudflare\.com$/.test(tunnel)
+    : provider === 'ngrok' && /^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.ngrok-free\.(app|dev)$/.test(tunnel)
+  const credentials = laptopCredentials(env)
+  if (!validHost || typeof tunnel !== 'string' || !credentials) return null
+  return { tunnel, provider, ...credentials }
+}
+
+// A reassigned Quick Tunnel must prove possession of the session key before
+// the relay forwards a request. Domain separation keeps this out of the request MAC.
+export function tunnelProof(config, requestMac) {
+  return createHmac('sha256', Buffer.from(config.key, 'hex'))
+    .update('satquery-quick-proof-v1\n' + requestMac).digest('hex')
 }
 
 export function signature(config, method, url, headers, body) {
