@@ -1,7 +1,7 @@
 // Server-only Vercel function. The browser sends an individual SatQuery token.
 import { createHash, timingSafeEqual } from 'node:crypto'
 
-import { laptopConfig, rasterHeaders, sign, tunnelProof } from '../lib/laptop.mjs'
+import { devTunnelHeaders, laptopConfig, rasterHeaders, sign, tunnelProof } from '../lib/laptop.mjs'
 
 export async function relay(request, env, upstream = fetch) {
   const fail = (status, code) => Response.json({error:{code}}, {
@@ -13,6 +13,10 @@ export async function relay(request, env, upstream = fetch) {
   const laptop = temporary && laptopConfig(env)
   if (temporary ? !laptop : !/^https:\/\/[a-z0-9.-]+$/.test(site) || !/^https:\/\/[a-z0-9-]+\.hf\.space$/.test(space)
       || !/^[0-9a-f]{64}$/.test(bridge) || !token || !clients) return fail(503,'RELAY_NOT_CONFIGURED')
+  const microsoft = laptop?.provider === 'devtunnel'
+  const edge = microsoft ? devTunnelHeaders(laptop, env.SATQUERY_DEVTUNNEL_TOKEN) : {}
+  if (!edge || (!microsoft && env.SATQUERY_DEVTUNNEL_TOKEN !== undefined))
+    return fail(503,'RELAY_NOT_CONFIGURED')
   const {headers, method} = request
   const url = new URL(request.url)
   if (!['GET','POST','DELETE'].includes(method) || url.origin !== site ||
@@ -33,7 +37,7 @@ export async function relay(request, env, upstream = fetch) {
     const v = url.searchParams.get(name)
     if (v !== null && /^\d{1,9}$/.test(v)) target.searchParams.set(name, v)
   }
-  const out = temporary ? new Headers() : new Headers({'X-HF-Authorization':'Bearer '+token, 'X-SQ-Bridge':bridge, 'X-SQ-Owner':owner})
+  const out = temporary ? new Headers(edge) : new Headers({'X-HF-Authorization':'Bearer '+token, 'X-SQ-Bridge':bridge, 'X-SQ-Owner':owner})
   for (const name of rasterHeaders) {
     if (headers.has(name)) out.set(name, headers.get(name))
   }
@@ -43,10 +47,10 @@ export async function relay(request, env, upstream = fetch) {
     const body = method === 'POST' ? await request.arrayBuffer() : undefined
     if (body && body.byteLength > max) return fail(413,'REQUEST_TOO_LARGE')
     const signal = AbortSignal.timeout(105000)
-    if (laptop?.provider === 'cloudflare') {
+    if (microsoft || laptop?.provider === 'cloudflare') {
       // Never send imagery or user queries to a stale/reassigned Quick Tunnel.
       const probe = new URL('/api/bridge-proof',laptop.tunnel)
-      const proofHeaders = new Headers()
+      const proofHeaders = new Headers(edge)
       sign(laptop,'GET',probe.href,proofHeaders,new Uint8Array())
       const response = await upstream(probe,{method:'GET',headers:proofHeaders,
         redirect:'manual',cache:'no-store',signal})
@@ -60,7 +64,7 @@ export async function relay(request, env, upstream = fetch) {
     }
     if (temporary) sign(laptop,method,target.href,out,new Uint8Array(body))
     const response = await upstream(target, {method,headers:out,body,redirect:'manual',
-      signal})
+      signal,cache:'no-store'})
     if (response.status === 429) return fail(429,'CAPACITY_OR_QUOTA_LIMIT')
     if (response.status >= 500 || response.status === 401 || response.status === 403 ||
         (response.status >= 300 && response.status < 400)) return fail(503,'PRIVATE_BACKEND_UNAVAILABLE')
