@@ -17,7 +17,7 @@ from rasterio.transform import from_origin
 from backend.app.api import create_app
 
 
-@pytest.mark.parametrize('tunnel', ['ngrok', 'cloudflare'])
+@pytest.mark.parametrize('tunnel', ['ngrok', 'cloudflare', 'devtunnel'])
 def test_laptop_bridge(tmp_path, tunnel):
     image = tmp_path / 'test.tif'
     with rasterio.open(image, 'w', driver='GTiff', width=8, height=8, count=3,
@@ -50,7 +50,7 @@ def test_laptop_bridge(tmp_path, tunnel):
                                    env=env, timeout=75, capture_output=True, text=True,
                                    encoding='utf8', errors='replace')
             assert child.returncode == 0, child.stdout + child.stderr
-            assert '# pass 8' in child.stdout and '# skipped 0' in child.stdout
+            assert '# pass 10' in child.stdout and '# skipped 0' in child.stdout
         finally:
             server.should_exit = True
             thread.join(timeout=10)
