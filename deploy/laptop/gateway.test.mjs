@@ -46,7 +46,7 @@ test('fail closed on invalid tunnel, credentials, preview, route and browser ori
     assert.equal((await relay(input('status'),{...env,...x},assert.fail)).status,503)
   for (const [route,h,status] of [['status',{authorization:'Bearer '+key()},401],
     ['images',{origin:'https://other.vercel.app'},403],['session/bootstrap',{},404],
-    ['relay?route=images&route=status',{},400]])
+    ['status?route=images',{},400],['status?route=status',{authorization:'Bearer '+key()},401],['relay?route=images&route=status',{},400]])
     assert.equal((await relay(input(route,'GET',undefined,h),env,assert.fail)).status,status)
   assert.throws(()=>gateway(env,token))
 })
