@@ -2,11 +2,12 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$LocalRepo,
-    [ValidateSet('ngrok','cloudflare')][string]$Tunnel = 'ngrok',
+    [ValidateSet('ngrok','cloudflare','devtunnel')][string]$Tunnel = 'ngrok',
     [switch]$Isolated,
     [switch]$ApprovedSession
 )
 $ErrorActionPreference = 'Stop'
+if ($Tunnel -eq 'devtunnel' -and -not $Isolated) { throw 'Dev Tunnels requires the isolated operator store.' }
 if ($Tunnel -eq 'cloudflare' -and -not $Isolated) { throw 'Cloudflare requires the isolated operator store.' }
 $LocalRepo = (Resolve-Path -LiteralPath $LocalRepo).Path
 $listener = @(Get-NetTCPConnection -State Listen -LocalPort 8000)
@@ -75,6 +76,9 @@ console.log('Authentication and approved inventory:',models.join(', '))
     }
     $env:SATQUERY_SITE = Read-Host 'Exact production https://...vercel.app origin'
     $env:SATQUERY_TUNNEL = $Tunnel.ToLowerInvariant()
+    if ($Tunnel -eq 'devtunnel') {
+        $env:SATQUERY_LAPTOP = Read-Host 'Exact private https://ID-8787.CLUSTER.devtunnels.ms origin'
+    }
     if ($Tunnel -eq 'ngrok') {
         $env:SATQUERY_LAPTOP = Read-Host 'Exact assigned https://...ngrok-free.app or .dev origin'
     }
