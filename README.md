@@ -101,7 +101,7 @@ The [technology strip](docs/readme/diagrams/stack.svg) uses Simple Icons where a
 | Storage | <img src="docs/readme/diagrams/sqlite.svg" alt="" width="18"> SQLite and filesystem | Durable state | Authenticated records and hashed files |
 | Authentication | <img src="docs/readme/diagrams/fastapi.svg" alt="" width="18"> Python and Node cryptography | Limit access | Local sessions, bearer verification and relay HMAC |
 | Testing | <img src="docs/readme/diagrams/pytest.svg" alt="" width="18"> pytest, Playwright, TypeScript, Oxlint | Validate integrations | API, browser and scoped static checks |
-| Deployment | <img src="docs/readme/diagrams/vercel.svg" alt="" width="18"> Vercel, Cloudflare, Node.js 24 | Optional remote path | Relay and gateway tested locally |
+| Deployment | <img src="docs/readme/diagrams/vercel.svg" alt="" width="18"> Vercel, Microsoft Dev Tunnels, Cloudflare, Node.js 24 | Optional remote path | Private Microsoft HTTPS tested with synthetic data |
 | Development | <img src="docs/readme/diagrams/git.svg" alt="" width="18"> Git, GitHub, PowerShell, npm, uv | Maintain the build | Versioned source and isolated installs |
 | Training | <img src="docs/readme/diagrams/kaggle.svg" alt="" width="18"> Kaggle notebooks and offline scripts | Adapt and evaluate | Export separately reviewed packages |
 
@@ -412,7 +412,9 @@ The optional relay checks the exact site and owner digest. A fresh proof precede
 
 ## Deployment and Hosting
 
-**Remote demo offline · 16 December 2026.** The intended host `satellite-sensing-ai.vercel.app` returned HTTP 404. The prior approved tunnel registered, but its hostname returned NXDOMAIN at both authoritative DNS servers and public resolvers. Public HTTPS rejection could not be verified. Deployment was withheld. No remote inference was demonstrated. Additional hosting spend during the attempt was ₹0.
+**Remote demo offline · 16 December 2026.** The intended host `satellite-sensing-ai.vercel.app` returned HTTP 404. The prior Cloudflare tunnel registered, but its hostname returned NXDOMAIN at both authoritative DNS servers and public resolvers. Cloudflare HTTPS rejection could not be verified. Deployment was withheld. No remote inference was demonstrated. Additional hosting spend during the attempt was ₹0.
+
+**Private Microsoft alternative.** [Manual PowerShell commands and verification](docs/MICROSOFT_DEV_TUNNELS.md) cover connect-only access and the two-hour gateway. The real Microsoft edge passed a synthetic TIFF upload, metadata job, polling, report and original download from a locally executed relay. Vercel and remote neural inference remain unverified. The diagram below documents the earlier Cloudflare path.
 
 ![Intended owner demo path, blocked at public DNS](docs/readme/animations/deployment-workflow.gif)
 
@@ -422,6 +424,7 @@ The optional relay checks the exact site and owner digest. A fresh proof precede
 |---|---|---|---|---|
 | Local web app | Workstation | Static export and FastAPI | UI and authenticated API | Local only |
 | Hosted frontend | Vercel Hobby | Static assets, server relay | Origin and owner checks | Configured project, no working deployment |
+| Private tunnel | Microsoft Dev Tunnels | Connect token + signed requests | Synthetic round trip passed, test resource removed |
 | Tunnel | Cloudflare | Temporary HTTPS | Connect gateway on 8787 | DNS blocked, stopped |
 | Gateway | Laptop | Node.js | Pin one origin and sign exchanges | Two-hour session, stopped |
 | Inference | Awake laptop | PyTorch CPU or CUDA | Run trained models | Locally qualified |
@@ -602,7 +605,8 @@ Fusion needs its separate interpreter and release tree. Follow the [Fusion instr
 | SATQUERY_CONFIG | Configured API settings | Service mode | Private JSON path | Yes |
 | SATQUERY_OPEN_BROWSER | Linux browser policy | Optional | auto | No |
 | NEXT_PUBLIC_SATQUERY_RELAY | Build relay UI | Hosted only | 1 | No |
-| SATQUERY_SITE, SATQUERY_TUNNEL | Exact origin and provider | Relay only | Approved site, cloudflare | Server config |
+| SATQUERY_SITE, SATQUERY_TUNNEL | Exact origin and provider | Relay only | Approved site, devtunnel or cloudflare | Server config |
+| SATQUERY_DEVTUNNEL_TOKEN | Connect-only token for pinned port | Microsoft relay only | Current session | Server secret |
 | SATQUERY_LAPTOP | Pinned temporary endpoint | Relay only | Current verified origin | Private |
 | SATQUERY_BRIDGE, SATQUERY_CLIENT_HASHES | Request signing and owner check | Relay only | Independent secret and digest | Yes |
 
