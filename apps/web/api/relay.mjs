@@ -24,7 +24,7 @@ export async function relay(request, env, upstream = fetch) {
       (headers.has('origin') && headers.get('origin') !== site) ||
       headers.get('x-satquery-request') !== '1') return fail(403,'CROSS_ORIGIN_DENIED')
   if (temporary && (url.searchParams.getAll('route').length > 1 ||
-      (url.pathname !== '/api/relay' && url.searchParams.has('route')))) return fail(400,'AMBIGUOUS_ROUTE')
+      (url.pathname !== '/api/relay' && url.searchParams.has('route') && url.searchParams.get('route') !== url.pathname.slice(5)))) return fail(400,'AMBIGUOUS_ROUTE')
   const auth = /^Bearer ([A-Za-z0-9_-]{32,128})$/.exec(headers.get('authorization') || '')
   if (!auth) return fail(401,'SATQUERY_TOKEN_REQUIRED')
   const owner = createHash('sha256').update(auth[1]).digest('hex')
