@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$LocalRepo,
-    [ValidateSet('ngrok','cloudflare')][string]$Tunnel = 'ngrok'
+    [ValidateSet('ngrok','cloudflare','devtunnel')][string]$Tunnel = 'ngrok'
 )
 $ErrorActionPreference = 'Stop'
 function Resolve-Application([string]$Name) {
@@ -19,6 +19,27 @@ if ((Resolve-Application node) -ne $node -or
     throw 'Require the reviewed Windows Node 24.24.0 release first on PATH.'
 }
 Write-Output 'Verified isolated Node runtime.'
+if ($Tunnel -eq 'devtunnel') {
+    $exe = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages\Microsoft.devtunnel_Microsoft.Winget.Source_8wekyb3d8bbwe\devtunnel.exe'
+    $sig = Get-AuthenticodeSignature -LiteralPath $exe
+    if ($sig.Status -ne 'Valid' -or
+        $sig.SignerCertificate.GetNameInfo('SimpleName',$false) -ne 'Microsoft Corporation' -or
+        (Get-FileHash -LiteralPath $exe).Hash -ne 'BBE17882BED44487A9404D04FA12AE46DDAEBE5F51B634D6B57B8BE98CC2842A') {
+        throw 'BLOCKED. Review Microsoft Dev Tunnels signer and WinGet release hash.'
+    }
+    if (Get-ChildItem Env: | Where-Object Name -Match '^(DEVTUNNEL|TUNNEL_|TUNNELS_|SATQUERY_DEVTUNNEL_)') {
+        throw 'Require a clean operator process. Connect credentials belong only in the relay.'
+    }
+    $version = & $exe --version
+    if ($LASTEXITCODE -or $version -cnotcontains 'Tunnel CLI version: 1.0.2214+1f0bfebb14' -or
+        -not ($version -cmatch '^Tunnel service URI\s*:\s*https://global\.rel\.tunnels\.api\.visualstudio\.com/$')) {
+        throw 'BLOCKED. Check the reviewed CLI version and Microsoft service.'
+    }
+    $identity = & $exe user show 2>&1
+    if ($LASTEXITCODE -or -not ($identity -match 'using GitHub')) { throw 'Require GitHub login via devtunnel user login -g.' }
+    Write-Output 'Verified Microsoft Dev Tunnels 1.0.2214 and GitHub login. No tunnel started.'
+    return
+}
 if ($Tunnel -eq 'cloudflare') {
     $cf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
     $sig = Get-AuthenticodeSignature -LiteralPath $cf
