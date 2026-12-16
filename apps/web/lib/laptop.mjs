@@ -1,4 +1,4 @@
-// Server code only. No local credential, Vercel secret or bearer travels through the tunnel.
+// Server code only. Keep SatQuery secrets local to their respective trust boundaries.
 import { createHash, createHmac, randomBytes } from 'node:crypto'
 
 const digest = /^[a-f0-9]{64}$/
@@ -18,12 +18,31 @@ export function laptopCredentials(env) {
 export function laptopConfig(env) {
   const tunnel = env.SATQUERY_LAPTOP
   const provider = env.SATQUERY_TUNNEL ?? 'ngrok'
-  const validHost = provider === 'cloudflare'
+  const dev = provider === 'devtunnel' &&
+    /^https:\/\/[a-z0-9][a-z0-9-]{0,56}[a-z0-9]-8787\.[a-z][a-z0-9]{1,9}\.devtunnels\.ms$/.test(tunnel)
+  const validHost = dev || (provider === 'cloudflare'
     ? /^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.trycloudflare\.com$/.test(tunnel)
-    : provider === 'ngrok' && /^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.ngrok-free\.(app|dev)$/.test(tunnel)
+    : provider === 'ngrok' && /^https:\/\/[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\.ngrok-free\.(app|dev)$/.test(tunnel))
   const credentials = laptopCredentials(env)
   if (!validHost || typeof tunnel !== 'string' || !credentials) return null
   return { tunnel, provider, ...credentials }
+}
+
+// Reject operator mistakes before sending a credential. Microsoft verifies the
+// signature at its edge. Decoding these claims never authenticates an API call.
+export function devTunnelHeaders(config, token) {
+  if (config?.provider !== 'devtunnel' || typeof token !== 'string' || token.length > 8192 ||
+      !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return null
+  try {
+    const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'))
+    const now = Date.now()/1000
+    if (claims.iss !== 'https://tunnels.api.visualstudio.com/' || claims.scp !== 'connect' ||
+        !Number.isSafeInteger(claims.exp) || claims.exp <= now ||
+        !Number.isSafeInteger(claims.nbf) || claims.nbf > now ||
+        typeof claims.tunnelId !== 'string' || typeof claims.clusterId !== 'string' ||
+        config.tunnel !== 'https://'+claims.tunnelId+'-8787.'+claims.clusterId+'.devtunnels.ms') return null
+    return {'x-tunnel-authorization':'tunnel '+token}
+  } catch { return null }
 }
 
 // A reassigned Quick Tunnel must prove possession of the session key before
