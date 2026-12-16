@@ -102,6 +102,75 @@ test('a running analysis cannot be started again and polls never repeat the POST
   assert.equal(calls,1)
 })
 
+// Only Microsoft validates a signed token. These random bytes exercise local
+// configuration checks and the emulated edge, never an external provider.
+function devFixture(overrides={}) {
+  const now = Math.floor(Date.now()/1000)
+  const payload = {tunnelId:'example-id',clusterId:'inc1',scp:'connect',
+    iss:'https://tunnels.api.visualstudio.com/',nbf:now-5,exp:now+600,...overrides}
+  const jwt = [key(),Buffer.from(JSON.stringify(payload)).toString('base64url'),key()].join('.')
+  return {...env,SATQUERY_TUNNEL:'devtunnel',SATQUERY_DEVTUNNEL_TOKEN:jwt,
+    SATQUERY_LAPTOP:'https://example-id-8787.inc1.devtunnels.ms'}
+}
+const dev = devFixture()
+function microsoftEdge(send) {
+  return (url,init,changes)=>{
+    assert.equal(url.origin,dev.SATQUERY_LAPTOP)
+    assert.equal(init.redirect,'manual')
+    const h=new Headers(init.headers)
+    assert.equal(h.get('x-tunnel-authorization'),'tunnel '+dev.SATQUERY_DEVTUNNEL_TOKEN)
+    h.delete('x-tunnel-authorization')
+    h.set('x-forwarded-host',url.host)
+    return send(url,{...init,headers:h},changes)
+  }
+}
+
+test('Dev Tunnels requires a scoped current credential matching the exact private origin',async()=>{
+  for(const entry of [devFixture({exp:0}),devFixture({nbf:9999999999}),devFixture({scp:'host'}),
+    devFixture({scp:'connect manage'}),devFixture({clusterId:'usw2'}),devFixture({tunnelId:'other'}),
+    devFixture({iss:'unknown'}),{...dev,SATQUERY_DEVTUNNEL_TOKEN:undefined},
+    {...dev,SATQUERY_DEVTUNNEL_TOKEN:'invalid'}, {...env,SATQUERY_DEVTUNNEL_TOKEN:key()}])
+    assert.equal((await relay(input('status'),entry,assert.fail)).status,503)
+  for (const host of ['example-id-8000.inc1','example-id-8787','example-id-8787.inc1.test',
+    'example-id-8787-inspect.inc1','name@example-id-8787.inc1','example-id-8787.inc1.devtunnels.ms.bad'])
+    assert.equal(laptopConfig({...dev,SATQUERY_LAPTOP:'https://'+host+'.devtunnels.ms'}),null)
+  for(const suffix of ['/',':443','?x','#x','.evil'])
+    assert.equal(laptopConfig({...dev,SATQUERY_LAPTOP:dev.SATQUERY_LAPTOP+suffix}),null)
+  for(const status of [200,302,401,403,429]){
+    let count=0
+    const res=await relay(input('images','POST','private'),dev,async(url,init)=>{
+      count++
+      assert.equal(url.pathname,'/api/bridge-proof')
+      assert.equal(init.body,undefined)
+      return new Response('provider body',{status})
+    })
+    assert.equal(count,1)
+    assert.equal(res.status,status===429?429:503)
+    assert.doesNotMatch(await res.text(),/provider body/)
+  }
+})
+
+test('Dev Tunnels proof and payload retain host, HTTPS, origin and nonce protection',async t=>{
+  let calls=0
+  const send=await attach(t,null,gateway(dev,localToken,async(_,opts)=>{
+    calls++
+    assert.equal(opts.headers.get('x-tunnel-authorization'),null)
+    return Response.json({ok:true})
+  }))
+  const edge=microsoftEdge(send)
+  const res=await relay(input('status','GET',undefined,{'x-tunnel-authorization':'untrusted'}),dev,
+    async(url,init)=>{
+      for(const h of [{host:'localhost'},{'x-forwarded-host':'other'},{origin:'http://localhost'},
+        {'x-forwarded-proto':'http'},{'x-tunnel-authorization':'unexpected'}])
+        assert.equal((await edge(url,init,h)).status,403)
+      const ok=await edge(url,init)
+      assert.equal((await edge(url,init)).status,403)
+      return ok
+    })
+  assert.equal(res.status,200)
+  assert.equal(calls,1)
+})
+
 const quick = {...env,SATQUERY_TUNNEL:'cloudflare',SATQUERY_LAPTOP:'https://fixed-test.trycloudflare.com'}
 
 test('Quick Tunnel pin is explicit, session-specific and immutable',async t=>{
@@ -162,7 +231,7 @@ test('a previous proof cannot authorize a later query',async t=>{
 if (process.env.SQ_FIXTURE_PORT) test('real isolated FastAPI TIFF upload, job, preview and report',async t=>{
   const {readFileSync}=await import('node:fs')
   const api='http://127.0.0.1:'+Number(process.env.SQ_FIXTURE_PORT)
-  const fixture=process.env.SQ_FIXTURE_TUNNEL==='cloudflare'?quick:env
+  const fixture={cloudflare:quick,ngrok:env,devtunnel:dev}[process.env.SQ_FIXTURE_TUNNEL]
   const send=await attach(t,null,gateway(fixture,localToken,async(url,opts)=>{
     // The test server has a fresh port. Preserve the same-origin contract on both hops.
     const target=new URL(url)
@@ -177,7 +246,8 @@ if (process.env.SQ_FIXTURE_PORT) test('real isolated FastAPI TIFF upload, job, p
     opts.headers.set('origin',api)
     return fetch(testUrl,opts)
   }))
-  const call=(...args)=>relay(input(...args),fixture,send)
+  const upstream=fixture===dev?microsoftEdge(send):send
+  const call=(...args)=>relay(input(...args),fixture,upstream)
   const json=async(route,body)=> {
     const r=await call(route,'POST',JSON.stringify(body),{'content-type':'application/json'})
     assert.ok(r.ok,route+' '+r.status)
@@ -194,21 +264,27 @@ if (process.env.SQ_FIXTURE_PORT) test('real isolated FastAPI TIFF upload, job, p
   const asset=await second.json()
   assert.equal(asset.sha256,createHash('sha256').update(data).digest('hex'))
   const id=asset.image_id
+  const download=await call('images/'+id+'/download')
+  assert.equal(download.status,200)
+  assert.deepEqual(Buffer.from(await download.arrayBuffer()),data)
   assert.equal((await call('images/'+id+'/preview')).headers.get('content-type'),'image/png')
   const plan=await json('plans',{image_ids:[id],question:'Inspect metadata'})
   assert.equal(plan.status,'ready')
   const analysis=(await json('plans/'+plan.plan_id+'/submit')).analysis_id
   const path='analyses/'+analysis
   assert.equal((await call(path+'/run','POST')).status,202)
+  let completed=false
   for (let i=0;i<300;i++) {
     const r=await call(path+'/run')
     if(r.status!==202){
       assert.equal(r.status,200)
       assert.equal((await r.json()).steps[0].job.lifecycle,'completed')
+      completed=true
       break
     }
     await new Promise(resolve=>setTimeout(resolve,100))
   }
+  assert.ok(completed,'polling must reach a completed trace')
   const report=await call(path+'/report')
   assert.equal(report.status,200)
   assert.match(report.headers.get('content-disposition'),/attachment/)
