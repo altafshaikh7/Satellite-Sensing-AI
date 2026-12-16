@@ -65,6 +65,7 @@ function validateOperator(config,localToken) {
 
 function handler(config,localToken,backend) {
   validateOperator(config,localToken)
+  const microsoft = config.provider === 'devtunnel'
   const seen = new Map()
   const starts = []
   let partial, expiry, running, failed, uploading = false
@@ -94,11 +95,12 @@ function handler(config,localToken,backend) {
   async function handle(req,res) {
     const {method,url:path,headers:h} = req
     const now = Date.now()
-    const probe = config.provider === 'cloudflare' && method === 'GET' && path === '/api/bridge-proof'
+    const probe = (microsoft || config.provider === 'cloudflare') && method === 'GET' && path === '/api/bridge-proof'
     if (now >= deadline || req.socket.remoteAddress !== '127.0.0.1' ||
         h.host !== config.tunnel.slice(8) || h.origin !== config.site ||
         h['x-forwarded-proto'] !== 'https' || h['x-sq-owner'] !== config.owner ||
-        h.authorization || h.cookie || h['content-encoding'] ||
+        (microsoft && h['x-forwarded-host'] !== h.host) ||
+        h['x-tunnel-authorization'] !== undefined || h.authorization || h.cookie || h['content-encoding'] ||
         Object.values(req.headersDistinct).some(v=>v.length!==1) || !(probe || allowed(method,path)))
       return reply(res,403,'DENIED')
     const nonce = h['x-sq-nonce'], mac = h['x-sq-mac']
